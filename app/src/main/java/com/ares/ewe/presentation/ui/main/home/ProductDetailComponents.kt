@@ -32,7 +32,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.RoomService
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Store
@@ -314,7 +316,23 @@ private fun ProductComboPicker(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(contentAlignment = Alignment.BottomStart) {
-                        ComboThumb(url = group.imageUrl, size = 52.dp)
+                        LoadingAsyncImage(
+                            model = group.imageUrl?.takeIf { it.isNotBlank() },
+                            contentDescription = group.name,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop,
+                            placeholderBackground = Color(0xFFF5F5F7),
+                            error = {
+                                Icon(
+                                    imageVector = Icons.Default.Restaurant,
+                                    contentDescription = null,
+                                    tint = Color(0xFF1C1C1E),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            },
+                        )
                         Box(
                             modifier = Modifier
                                 .offset(x = (-4).dp, y = 4.dp)
@@ -370,7 +388,7 @@ private fun ProductComboPicker(
                                         RoundedCornerShape(14.dp),
                                     )
                                     .clickable { onToggle(group.id, option.id) }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
@@ -382,26 +400,28 @@ private fun ProductComboPicker(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (selected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(Color.White),
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp),
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                ComboThumb(url = option.imageUrl, size = 44.dp)
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = if (ComboCart.showsOptionPrice(group, option, selectedOptionIds)) {
-                                        "${option.name}  +${formatProductMoney(option.price)}"
-                                    } else {
-                                        option.name
-                                    },
+                                    text = option.name,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.weight(1f),
                                 )
+                                if (ComboCart.showsOptionPrice(group, option, selectedOptionIds)) {
+                                    Text(
+                                        text = "+${formatProductMoney(option.price)}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MutedText,
+                                    )
+                                }
                             }
                         }
                     }
@@ -409,18 +429,6 @@ private fun ProductComboPicker(
             }
         }
     }
-}
-
-@Composable
-private fun ComboThumb(url: String?, size: androidx.compose.ui.unit.Dp) {
-    LoadingAsyncImage(
-        model = url?.takeIf { it.isNotBlank() },
-        contentDescription = null,
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(12.dp)),
-        contentScale = ContentScale.Crop,
-    )
 }
 
 @Composable
@@ -716,6 +724,13 @@ fun ProductDetailBottomBar(
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     modifier = Modifier.weight(1f),
+                )
+                VerticalDivider(
+                    modifier = Modifier
+                        .height(16.dp)
+                        .padding(horizontal = 8.dp),
+                    thickness = 1.dp,
+                    color = Color.White.copy(alpha = 0.35f),
                 )
                 Text(
                     text = formatProductMoney(lineTotal),
