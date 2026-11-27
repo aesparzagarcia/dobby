@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ares.ewe.core.util.shopTypeLabelEs
+import com.ares.ewe.domain.cart.ComboCart
 import com.ares.ewe.domain.model.ProductDetail
 import com.ares.ewe.domain.model.ProductOptionGroup
 import com.ares.ewe.domain.model.ProductVariant
@@ -289,7 +290,7 @@ private fun comboChooseLabel(minSelect: Int, maxSelect: Int): String {
 @Composable
 private fun ProductComboPicker(
     groups: List<ProductOptionGroup>,
-    selectedOptionIds: Set<String>,
+    selectedOptionIds: List<String>,
     onToggle: (String, String) -> Unit,
 ) {
     var expandedId by remember(groups.map { it.id }) {
@@ -393,7 +394,11 @@ private fun ProductComboPicker(
                                 ComboThumb(url = option.imageUrl, size = 44.dp)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = option.name,
+                                    text = if (ComboCart.showsOptionPrice(group, option, selectedOptionIds)) {
+                                        "${option.name}  +${formatProductMoney(option.price)}"
+                                    } else {
+                                        option.name
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 )
@@ -427,7 +432,7 @@ fun ProductDetailInfoCard(
     modifier: Modifier = Modifier,
     selectedVariantId: String = "",
     onSelectVariant: (ProductVariant) -> Unit = {},
-    selectedOptionIds: Set<String> = emptySet(),
+    selectedOptionIds: List<String> = emptyList(),
     onToggleOption: (String, String) -> Unit = { _, _ -> },
     shopName: String? = null,
     shopLogoUrl: String? = null,
@@ -440,7 +445,16 @@ fun ProductDetailInfoCard(
     val showPromotion = product.hasPromotion && validDiscount > 0
     val showVariants = product.hasMultiplePresentations &&
         product.shopType?.equals("CAR_WASH", ignoreCase = true) != true
-    val unitPrice = if (showPromotion) product.price * (1 - validDiscount / 100.0) else product.price
+    val sizePrice = if (showVariants) {
+        product.variants.firstOrNull { it.id == selectedVariantId }?.price
+            ?: product.variants.minOfOrNull { it.price }
+            ?: product.price
+    } else {
+        product.price
+    }
+    val optionExtras = ComboCart.chargedExtra(product.optionGroups, selectedOptionIds)
+    val charged = sizePrice + optionExtras
+    val unitPrice = if (showPromotion) charged * (1 - validDiscount / 100.0) else charged
     val primary = MaterialTheme.colorScheme.primary
     val statusColor = if (isProductAvailable) primary else ClosedGray
 
@@ -489,6 +503,16 @@ fun ProductDetailInfoCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             if (product.hasComboChoices) {
+                if (showVariants) {
+                    ProductVariantPicker(
+                        variants = product.variants,
+                        selectedId = selectedVariantId,
+                        hasPromotion = product.hasPromotion,
+                        discount = product.discount,
+                        onSelect = onSelectVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 ProductComboPicker(
                     groups = product.optionGroups,
                     selectedOptionIds = selectedOptionIds,

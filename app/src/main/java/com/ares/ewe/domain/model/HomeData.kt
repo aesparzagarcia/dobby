@@ -53,6 +53,7 @@ data class ProductOption(
     val id: String,
     val name: String,
     val imageUrl: String? = null,
+    val price: Double = 0.0,
 )
 
 data class ProductOptionGroup(

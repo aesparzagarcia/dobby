@@ -172,15 +172,14 @@ class OrderRepositoryImpl @Inject constructor(
             orderType = "SHOP",
             items = items.map { item ->
                 val combo = ComboCart.isComboLine(item.variantId)
+                val decoded = ComboCart.decodeLine(item.variantId)
                 CreateOrderItemRequest(
                     productId = item.productId,
                     quantity = item.quantity,
                     price = item.chargedUnitPrice,
-                    variantId = if (combo) null else item.variantId.takeIf { it.isNotBlank() },
+                    variantId = if (combo) decoded.servingId else item.variantId.takeIf { it.isNotBlank() },
                     choices = if (combo) {
-                        ComboCart.decode(item.variantId).map {
-                            OrderChoiceRequest(it.groupName, it.optionName)
-                        }
+                        decoded.choices.map { OrderChoiceRequest(it.groupName, it.optionName) }
                     } else {
                         emptyList()
                     },

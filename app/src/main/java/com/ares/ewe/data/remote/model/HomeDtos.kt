@@ -60,6 +60,7 @@ data class PromotionProductDto(
 data class ProductOptionDto(
     @SerializedName("id") val id: String? = null,
     @SerializedName("name") val name: String = "",
+    @SerializedName("price") val price: Double = 0.0,
     @SerializedName("imageUrl") val imageUrl: String? = null,
 )
 

@@ -264,7 +264,7 @@ private fun List<ProductOptionGroupDto>?.toOptionGroups(): List<ProductOptionGro
             val optionId = option.id?.trim().orEmpty()
             val optionName = option.name.trim()
             if (optionId.isEmpty() || optionName.isEmpty()) null
-            else ProductOption(optionId, optionName, option.imageUrl?.toFullImageUrl())
+            else ProductOption(optionId, optionName, option.imageUrl?.toFullImageUrl(), option.price)
         }
         if (id.isEmpty() || name.isEmpty() || options.isEmpty()) null
         else ProductOptionGroup(

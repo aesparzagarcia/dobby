@@ -33,7 +33,7 @@ import javax.inject.Inject
 data class ProductUiState(
     val product: ProductDetail? = null,
     val selectedVariantId: String = "",
-    val selectedOptionIds: Set<String> = emptySet(),
+    val selectedOptionIds: List<String> = emptyList(),
     val quantity: Int = 1,
     val ratingCount: Int = 0,
     val isProductAvailable: Boolean = true,
@@ -62,8 +62,11 @@ data class ProductUiState(
                 ?: p.variants.minByOrNull { it.price }
         }
 
+    val optionExtras: Double
+        get() = ComboCart.chargedExtra(product?.optionGroups.orEmpty(), selectedOptionIds)
+
     val listPrice: Double
-        get() = selectedVariant?.price ?: product?.price ?: 0.0
+        get() = (selectedVariant?.price ?: product?.price ?: 0.0) + optionExtras
 
     /** Precio por unidad que paga el cliente (con descuento si aplica). */
     val unitPriceEffective: Double
@@ -190,9 +193,8 @@ class ProductViewModel @Inject constructor(
         val groups = _uiState.value.product?.optionGroups.orEmpty()
         val group = groups.find { it.id == groupId } ?: return
         _uiState.update { state ->
-            val current = state.selectedOptionIds.filter { id ->
-                group.options.any { it.id == id }
-            }.toMutableSet()
+            val groupIds = group.options.map { it.id }.toSet()
+            val current = state.selectedOptionIds.filter { it in groupIds }.toMutableList()
             if (optionId in current) {
                 current.remove(optionId)
             } else if (group.maxSelect <= 1) {
@@ -201,8 +203,8 @@ class ProductViewModel @Inject constructor(
             } else if (current.size < group.maxSelect) {
                 current.add(optionId)
             }
-            val others = state.selectedOptionIds.filter { id -> group.options.none { it.id == id } }
-            state.copy(selectedOptionIds = others.toSet() + current)
+            val others = state.selectedOptionIds.filter { it !in groupIds }
+            state.copy(selectedOptionIds = others + current)
         }
     }
 
@@ -274,8 +276,21 @@ class ProductViewModel @Inject constructor(
             } else {
                 emptyList()
             }
-            val lineVariantId = if (comboChoices.isNotEmpty()) ComboCart.encode(comboChoices) else variant?.id
-            val lineVariantName = if (comboChoices.isNotEmpty()) ComboCart.summary(comboChoices) else variant?.name
+            val servingId = if (product.hasMultiplePresentations) variant?.id else null
+            val lineVariantId = if (comboChoices.isNotEmpty()) {
+                ComboCart.encode(comboChoices, servingId)
+            } else {
+                variant?.id
+            }
+            val choiceSummary = ComboCart.summary(comboChoices)
+            val lineVariantName = if (comboChoices.isNotEmpty()) {
+                listOfNotNull(
+                    variant?.name?.takeIf { product.hasMultiplePresentations && it.isNotBlank() },
+                    choiceSummary.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+            } else {
+                variant?.name
+            }
             pendingCartAddGate.runOrRequestAddress {
                 cartRepository.addItem(
                     productId = product.id,

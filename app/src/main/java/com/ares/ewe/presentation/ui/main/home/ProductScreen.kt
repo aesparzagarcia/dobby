@@ -128,9 +128,7 @@ fun ProductScreen(
                                     { onShopClick(shopId, shopName) }
                                 }
                             },
-                            modifier = Modifier.padding(bottom = 16.dp),
                         )
-                        Spacer(modifier = Modifier.height(96.dp))
                     }
 
                     ProductDetailBottomBar(

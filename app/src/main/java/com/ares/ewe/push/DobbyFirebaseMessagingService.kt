@@ -77,8 +77,8 @@ class DobbyFirebaseMessagingService : FirebaseMessagingService() {
                     ?: "Nuevo restaurante"
                 val body = message.notification?.body
                     ?: message.data["body"]
-                    ?: shopName?.takeIf { it.isNotBlank() }?.let { "$it ya está en Dobby." }
-                    ?: "Hay un restaurante nuevo en Dobby."
+                    ?: shopName?.takeIf { it.isNotBlank() }?.let { "$it ya está en Dobbi." }
+                    ?: "Hay un restaurante nuevo en Dobbi."
                 OrderStatusNotificationHelper.showNewRestaurant(this, title, body, shopId, shopName)
             }
             "new_product" -> {
