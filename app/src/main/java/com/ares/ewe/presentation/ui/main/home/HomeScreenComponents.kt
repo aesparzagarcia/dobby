@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -271,6 +272,17 @@ fun HomeAddressSearchHeader(
                         inner()
                     },
                 )
+                if (searchQuery.isNotEmpty()) {
+                    Icon(
+                        imageVector = Icons.Default.Cancel,
+                        contentDescription = "Limpiar búsqueda",
+                        tint = MutedText,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(18.dp)
+                            .clickable { onSearchQueryChange("") },
+                    )
+                }
                 Icon(
                     imageVector = Icons.Default.Tune,
                     contentDescription = "Filtros",

@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.RoomService
 import androidx.compose.material.icons.filled.Lock
@@ -136,6 +137,16 @@ fun ShopDetailSearchBar(
                     }
                 },
             )
+            if (query.isNotEmpty()) {
+                Icon(
+                    imageVector = Icons.Default.Cancel,
+                    contentDescription = "Limpiar búsqueda",
+                    tint = MutedText,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable { onQueryChange("") },
+                )
+            }
         }
     }
 }

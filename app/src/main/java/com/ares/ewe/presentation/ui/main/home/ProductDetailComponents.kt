@@ -283,6 +283,9 @@ private fun ProductShopHeader(
 }
 
 private fun comboChooseLabel(minSelect: Int, maxSelect: Int): String {
+    if (minSelect == 0) {
+        return if (maxSelect == 1) "Extra opcional" else "Elige hasta $maxSelect"
+    }
     if (minSelect == maxSelect) {
         return if (minSelect == 1) "Elige 1 opción" else "Elige $minSelect opciones"
     }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -52,6 +53,10 @@ fun ShopDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val cartItemCount by viewModel.cartItemCount.collectAsState(0)
     val filteredProducts = uiState.filteredProducts
+    val productListState = rememberLazyListState()
+    LaunchedEffect(uiState.searchQuery) {
+        productListState.scrollToItem(0)
+    }
     var closedBannerVisible by remember { mutableStateOf(false) }
     var closedBannerDismissed by remember { mutableStateOf(false) }
 
@@ -170,6 +175,7 @@ fun ShopDetailScreen(
                             }
                         } else {
                             LazyColumn(
+                                state = productListState,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth(),
@@ -180,7 +186,10 @@ fun ShopDetailScreen(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                items(filteredProducts, key = { it.id }) { product ->
+                                items(
+                                    filteredProducts,
+                                    key = { "${uiState.searchQuery.trim()}:${it.id}" },
+                                ) { product ->
                                     ShopDetailProductCard(
                                         product = product,
                                         isProductAvailable = uiState.isShopAvailableForOrders,
