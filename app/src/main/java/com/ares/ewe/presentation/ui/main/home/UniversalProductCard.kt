@@ -82,6 +82,7 @@ fun UniversalProductCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
                     placeholderBackground = Color.White,
+                    backdropAspect = 1f,
                     error = { ProductImagePlaceholder(contentDescription = name) },
                 )
                 if (showPromotion) {

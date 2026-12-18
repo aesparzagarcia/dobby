@@ -13,10 +13,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 import com.ares.ewe.core.theme.DobbyColors
 
 private val ImagePlaceholderGray = Color(0xFFF3F4F6)
 
+/**
+ * [backdropAspect] is the container's width / height. When set, the bars left by
+ * [ContentScale.Fit] are filled with a blurred copy of the photo, unless the photo
+ * already has a white or transparent background.
+ */
 @Composable
 fun LoadingAsyncImage(
     model: Any?,
@@ -24,6 +30,7 @@ fun LoadingAsyncImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     placeholderBackground: Color = ImagePlaceholderGray,
+    backdropAspect: Float? = null,
     error: @Composable (() -> Unit)? = null,
 ) {
     if (model == null) {
@@ -60,6 +67,16 @@ fun LoadingAsyncImage(
             ) {
                 error?.invoke()
             }
+        },
+        success = { success ->
+            if (backdropAspect != null) {
+                ImageBackdrop(
+                    drawable = success.result.drawable,
+                    cacheKey = success.result.memoryCacheKey?.key ?: model.toString(),
+                    containerAspect = backdropAspect,
+                )
+            }
+            SubcomposeAsyncImageContent()
         },
     )
 }

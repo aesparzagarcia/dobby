@@ -440,6 +440,7 @@ fun ShopDetailProductCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
                     placeholderBackground = Color.White,
+                    backdropAspect = ShopDetailProductImageAspectRatio,
                     error = { ProductImagePlaceholder(contentDescription = product.name) },
                 )
             }
