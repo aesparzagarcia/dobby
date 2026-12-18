@@ -438,7 +438,7 @@ fun ShopDetailProductCard(
                     model = product.imageUrl,
                     contentDescription = product.name,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     placeholderBackground = Color.White,
                     error = { ProductImagePlaceholder(contentDescription = product.name) },
                 )
