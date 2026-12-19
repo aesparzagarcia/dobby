@@ -1,5 +1,6 @@
 package com.ares.ewe.presentation.ui.main.home
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ares.ewe.core.delivery.DeliveryEtaEstimator
@@ -47,6 +49,12 @@ fun ProductScreen(
     var closedBannerVisible by remember { mutableStateOf(false) }
     var closedBannerDismissed by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.favoriteSaveErrors.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
     LaunchedEffect(uiState.product?.id) {
         closedBannerDismissed = false
     }

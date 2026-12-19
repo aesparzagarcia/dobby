@@ -5,7 +5,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.ares.ewe.core.auth.AccessTokenJwtParser
 import com.ares.ewe.data.local.datastore.SessionManager
+import com.ares.ewe.data.remote.ConsumerLaunchRefreshOutcome
 import com.ares.ewe.data.remote.ConsumerTokenRefreshService
+import com.ares.ewe.data.session.SessionEventBus
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 class ProactiveAccessTokenRefresh @Inject constructor(
     private val sessionManager: SessionManager,
     private val consumerTokenRefreshService: ConsumerTokenRefreshService,
+    private val sessionEventBus: SessionEventBus,
 ) : DefaultLifecycleObserver {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -59,7 +62,10 @@ class ProactiveAccessTokenRefresh @Inject constructor(
         val secondsLeft = exp - now
         if (secondsLeft > REFRESH_WHEN_SECONDS_LEFT) return
         if (sessionManager.refreshToken.first().isNullOrBlank()) return
-        consumerTokenRefreshService.refreshStoredSession(sessionManager)
+        val outcome = consumerTokenRefreshService.refreshStoredSession(sessionManager)
+        if (outcome == ConsumerLaunchRefreshOutcome.SessionDead) {
+            sessionEventBus.notifySessionExpired()
+        }
     }
 
     private companion object {

@@ -3,9 +3,12 @@ package com.ares.ewe.data.local.datastore
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ares.ewe.data.local.dao.CartDao
+import com.ares.ewe.data.local.dao.FavoriteProductDao
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +19,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,7 +34,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 @Singleton
 class SessionManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val cartDao: CartDao,
+    private val favoriteProductDao: FavoriteProductDao,
 ) {
     private object Keys {
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
@@ -40,11 +46,16 @@ class SessionManager @Inject constructor(
         val SAVED_ADDRESS_TEXT = stringPreferencesKey("saved_address_text")
         val SAVED_ADDRESS_LAT = stringPreferencesKey("saved_address_lat")
         val SAVED_ADDRESS_LNG = stringPreferencesKey("saved_address_lng")
+        val FAVORITES_SYNCED = booleanPreferencesKey("favorites_synced")
     }
 
     private val tokenStore = EncryptedTokenStore(context)
     private val migrationMutex = Mutex()
     @Volatile private var migrated = false
+    private val epoch = AtomicInteger(0)
+
+    /** Cambia cada vez que se cierra la sesión: sirve para descartar respuestas de la cuenta anterior. */
+    val sessionEpoch: Int get() = epoch.get()
 
     private val _authToken = MutableStateFlow(tokenStore.accessToken)
     private val _refreshToken = MutableStateFlow(tokenStore.refreshToken)
@@ -126,8 +137,18 @@ class SessionManager @Inject constructor(
         }
     }
 
+    /**
+     * Único punto por el que pasan todos los cierres de sesión (manual, otro dispositivo, sesión vencida,
+     * cuenta eliminada). Borra también el carrito y los favoritos de esa cuenta; los de un invitado no se tocan.
+     */
     suspend fun clearSession() {
         migrateLegacyTokensIfNeeded()
+        if (tokenStore.accessToken != null || tokenStore.refreshToken != null) {
+            epoch.incrementAndGet()
+            cartDao.deleteAll()
+            favoriteProductDao.deleteAll()
+            setFavoritesSynced(false)
+        }
         tokenStore.clear()
         _authToken.value = null
         _refreshToken.value = null
@@ -135,7 +156,18 @@ class SessionManager @Inject constructor(
             prefs.remove(Keys.AUTH_TOKEN)
             prefs.remove(Keys.REFRESH_TOKEN)
             prefs.remove(Keys.USER_ID)
+            prefs.remove(Keys.SAVED_ADDRESS_DESCRIPTION)
+            prefs.remove(Keys.SAVED_ADDRESS_TEXT)
+            prefs.remove(Keys.SAVED_ADDRESS_LAT)
+            prefs.remove(Keys.SAVED_ADDRESS_LNG)
         }
+    }
+
+    /** La copia local ya es la de la cuenta. Mientras sea false hay favoritos por subir. */
+    suspend fun favoritesSynced(): Boolean = context.dataStore.data.first()[Keys.FAVORITES_SYNCED] ?: false
+
+    suspend fun setFavoritesSynced(synced: Boolean) {
+        context.dataStore.edit { prefs -> prefs[Keys.FAVORITES_SYNCED] = synced }
     }
 
     /** Call once at app start so Flows see migrated tokens before the first API call. */

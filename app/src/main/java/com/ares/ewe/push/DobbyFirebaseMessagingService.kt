@@ -1,5 +1,9 @@
 package com.ares.ewe.push
 
+import com.ares.ewe.data.local.datastore.SessionManager
+import com.ares.ewe.data.remote.ConsumerLaunchRefreshOutcome
+import com.ares.ewe.data.remote.ConsumerTokenRefreshService
+import com.ares.ewe.data.session.SessionEventBus
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,6 +22,15 @@ class DobbyFirebaseMessagingService : FirebaseMessagingService() {
     @Inject
     lateinit var orderRealtimeBus: ConsumerOrderRealtimeBus
 
+    @Inject
+    lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var tokenRefreshService: ConsumerTokenRefreshService
+
+    @Inject
+    lateinit var sessionEventBus: SessionEventBus
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onNewToken(token: String) {
@@ -27,6 +40,18 @@ class DobbyFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        if (message.data["type"] == "session_replaced") {
+            message.notification?.let {
+                OrderStatusNotificationHelper.show(this, it.title.orEmpty(), it.body.orEmpty(), null)
+            }
+            // El push solo avisa: el servidor confirma si esta sesión ya no vale.
+            scope.launch {
+                if (tokenRefreshService.refreshStoredSession(sessionManager) == ConsumerLaunchRefreshOutcome.SessionDead) {
+                    sessionEventBus.notifySessionExpired()
+                }
+            }
+            return
+        }
         when (message.data["type"]) {
             "order_status" -> {
                 val orderId = message.data["order_id"]
@@ -89,7 +114,7 @@ class DobbyFirebaseMessagingService : FirebaseMessagingService() {
                 val title = message.notification?.title ?: message.data["title"] ?: "Nuevo producto"
                 val body = message.notification?.body
                     ?: message.data["body"]
-                    ?: productName?.takeIf { it.isNotBlank() }?.let { "«$it» ya está disponible." }
+                    ?: productName?.takeIf { it.isNotBlank() }?.let { "$it ya está disponible." }
                     ?: "Hay un producto nuevo."
                 OrderStatusNotificationHelper.showNewProduct(this, title, body, productId, shopId)
             }

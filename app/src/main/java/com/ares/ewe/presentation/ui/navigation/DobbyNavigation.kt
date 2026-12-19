@@ -200,8 +200,15 @@ fun DobbyNavigation(
             SessionEventBusEntryPoint::class.java
         ).sessionEventBus()
     }
+    val sessionReplaced by sessionEventBus.sessionReplaced.collectAsState()
+    if (sessionReplaced) {
+        SessionReplacedDialog(onAcknowledge = sessionEventBus::acknowledgeSessionReplaced)
+    }
     LaunchedEffect(sessionEventBus) {
         sessionEventBus.sessionExpired.collect {
+            // Lo que la cuenta anterior dejó a medias no debe agregarse al carrito de la siguiente.
+            pendingCartAddGate.clearPending()
+            showAddressRequiredForCartDialog = false
             navController.navigate(DobbyScreens.Home) {
                 popUpTo(navController.graph.id) { inclusive = true }
                 launchSingleTop = true

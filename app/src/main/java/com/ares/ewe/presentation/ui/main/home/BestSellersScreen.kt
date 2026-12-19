@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -140,37 +141,40 @@ fun BestSellersScreen(
                                 )
                             }
                         } else {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    bottom = 24.dp,
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                items(filteredProducts, key = { it.id }) { product ->
-                                    val shopAvailable = viewModel.isProductAvailable(product)
-                                    val shopId = product.shopId?.trim().orEmpty()
-                                    val place = uiState.featuredPlaces.find { it.id == shopId && !it.isService }
-                                    val isCarWash = CartCarWashSingleProductPolicy.isCarWash(place?.shopType)
-                                    ShopDetailProductCard(
-                                        product = product,
-                                        isProductAvailable = shopAvailable,
-                                        isCarWash = isCarWash,
-                                        onClick = {
-                                            onProductClick(
-                                                product.id,
-                                                place?.latitude,
-                                                place?.longitude,
-                                                shopId,
-                                                shopAvailable,
-                                            )
-                                        },
-                                        onAddClick = { viewModel.addToCart(product) },
-                                    )
+                            // Al cambiar de categoría la lista empieza desde el primer producto.
+                            key(uiState.selectedCategoryId) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        bottom = 24.dp,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    items(filteredProducts, key = { it.id }) { product ->
+                                        val shopAvailable = viewModel.isProductAvailable(product)
+                                        val shopId = product.shopId?.trim().orEmpty()
+                                        val place = uiState.featuredPlaces.find { it.id == shopId && !it.isService }
+                                        val isCarWash = CartCarWashSingleProductPolicy.isCarWash(place?.shopType)
+                                        ShopDetailProductCard(
+                                            product = product,
+                                            isProductAvailable = shopAvailable,
+                                            isCarWash = isCarWash,
+                                            onClick = {
+                                                onProductClick(
+                                                    product.id,
+                                                    place?.latitude,
+                                                    place?.longitude,
+                                                    shopId,
+                                                    shopAvailable,
+                                                )
+                                            },
+                                            onAddClick = { viewModel.addToCart(product) },
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -25,6 +25,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -104,48 +105,51 @@ fun FeaturedPlacesScreen(
                             .weight(1f)
                             .fillMaxWidth(),
                     ) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = 24.dp,
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (filteredPlaces.isEmpty()) {
-                                item(span = { GridItemSpan(maxLineSpan) }) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 48.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = when {
-                                                uiState.searchQuery.isNotBlank() ->
-                                                    "Ningún lugar coincide con la búsqueda"
-                                                uiState.selectedCategory != HomeQuickCategory.All ->
-                                                    "No hay lugares en esta categoría"
-                                                else -> "No hay restaurantes ni servicios disponibles"
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 24.dp),
+                        // Al cambiar de categoría la lista empieza desde arriba.
+                        key(uiState.selectedCategory) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 8.dp,
+                                    bottom = 24.dp,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (filteredPlaces.isEmpty()) {
+                                    item(span = { GridItemSpan(maxLineSpan) }) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 48.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = when {
+                                                    uiState.searchQuery.isNotBlank() ->
+                                                        "Ningún lugar coincide con la búsqueda"
+                                                    uiState.selectedCategory != HomeQuickCategory.All ->
+                                                        "No hay lugares en esta categoría"
+                                                    else -> "No hay restaurantes ni servicios disponibles"
+                                                },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 24.dp),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    items(filteredPlaces, key = { it.id }) { place ->
+                                        HomeFeaturedPlaceCard(
+                                            place = place,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClick = { onPlaceClick(place) },
+                                            cardScale = 1f,
                                         )
                                     }
-                                }
-                            } else {
-                                items(filteredPlaces, key = { it.id }) { place ->
-                                    HomeFeaturedPlaceCard(
-                                        place = place,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        onClick = { onPlaceClick(place) },
-                                        cardScale = 1f,
-                                    )
                                 }
                             }
                         }

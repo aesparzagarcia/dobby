@@ -1,9 +1,11 @@
 package com.ares.ewe.presentation.viewmodel.main.home
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ares.ewe.core.delivery.DeliveryEtaEstimator
 import com.ares.ewe.core.network.isAuthorizationError
+import com.ares.ewe.core.network.toServiceNotice
 import com.ares.ewe.core.network.toUserFacingMessage
 import com.ares.ewe.core.pricing.DeliveryPricingCalculator
 import com.ares.ewe.core.pricing.DeliveryPricingInput
@@ -12,6 +14,7 @@ import com.ares.ewe.core.pricing.OrderPricing
 import com.ares.ewe.core.pricing.roundMoney
 import com.ares.ewe.data.local.datastore.SessionManager
 import com.ares.ewe.domain.model.CartItem
+import com.ares.ewe.domain.model.ServiceNotice
 import com.ares.ewe.domain.model.toAddressWithColonyOnly
 import com.ares.ewe.domain.repository.CartRepository
 import com.ares.ewe.domain.repository.DeliveryPricingConfigRepository
@@ -35,6 +38,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val MIN_CHECKOUT_LOADING_MS = 1_500L
 
 data class CartUiState(
     val items: List<CartItem> = emptyList(),
@@ -235,6 +240,14 @@ class CartViewModel @Inject constructor(
         }
     }
 
+    /** Rechazo que se muestra como diálogo (p. ej. sin repartidores). El carrito se conserva. */
+    private val _orderNotice = MutableStateFlow<ServiceNotice?>(null)
+    val orderNotice: StateFlow<ServiceNotice?> = _orderNotice.asStateFlow()
+
+    fun dismissOrderNotice() {
+        _orderNotice.value = null
+    }
+
     fun placeOrder(addressId: String?, items: List<CartItem>, deliveryFee: Double) {
         if (addressId == null || items.isEmpty()) {
             _deliveryState.update {
@@ -246,6 +259,7 @@ class CartViewModel @Inject constructor(
             _deliveryState.update {
                 it.copy(isPlacingOrder = true, placeOrderError = null)
             }
+            val startedAt = SystemClock.elapsedRealtime()
             val isServicePayment = items.all { it.isServicePayment }
             val result = if (isServicePayment) {
                 orderRepository.createServicePaymentOrder(addressId, items, deliveryFee)
@@ -262,13 +276,17 @@ class CartViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e ->
+                    // Sin esto, "Creando tu pedido" solo parpadea cuando el servidor rechaza de inmediato.
+                    delay(MIN_CHECKOUT_LOADING_MS - (SystemClock.elapsedRealtime() - startedAt))
+                    val notice = e.toServiceNotice()
+                    _orderNotice.value = notice
                     _deliveryState.update {
                         it.copy(
                             isPlacingOrder = false,
-                            placeOrderError = if (e.isAuthorizationError()) {
-                                "Inicia sesión para realizar tu pedido."
-                            } else {
-                                e.toUserFacingMessage()
+                            placeOrderError = when {
+                                notice != null -> null
+                                e.isAuthorizationError() -> "Inicia sesión para realizar tu pedido."
+                                else -> e.toUserFacingMessage()
                             },
                         )
                     }

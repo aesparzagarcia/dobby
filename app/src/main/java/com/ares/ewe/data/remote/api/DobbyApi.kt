@@ -14,6 +14,8 @@ import com.ares.ewe.data.remote.model.CompleteRegistrationRequest
 import com.ares.ewe.data.remote.model.CreateAddressRequest
 import com.ares.ewe.data.remote.model.DeliveryPricingConfigDto
 import com.ares.ewe.data.remote.model.CompleteRegistrationResponse
+import com.ares.ewe.data.remote.model.FavoriteProductDto
+import com.ares.ewe.data.remote.model.FavoritesSyncRequest
 import com.ares.ewe.data.remote.model.FeaturedPlaceDto
 import com.ares.ewe.data.remote.model.HomeResponse
 import com.ares.ewe.data.remote.model.PlacesResponse
@@ -59,11 +61,26 @@ interface DobbyApi {
     @GET("app/home")
     suspend fun getHome(): HomeResponse
 
+    @GET("app/service-notice")
+    suspend fun getServiceNotice(): com.ares.ewe.data.remote.model.ServiceNoticeResponse
+
     @GET("app/delivery-pricing-config")
     suspend fun getDeliveryPricingConfig(): DeliveryPricingConfigDto
 
     @GET("app/me/gamification")
     suspend fun getGamification(): GamificationDto
+
+    @GET("app/me/favorites")
+    suspend fun getFavorites(): List<FavoriteProductDto>
+
+    @POST("app/me/favorites/sync")
+    suspend fun syncFavorites(@Body body: FavoritesSyncRequest): List<FavoriteProductDto>
+
+    @POST("app/me/favorites/{productId}")
+    suspend fun addFavorite(@Path("productId") productId: String): Response<Unit>
+
+    @DELETE("app/me/favorites/{productId}")
+    suspend fun removeFavorite(@Path("productId") productId: String): Response<Unit>
 
     @GET("app/promotions")
     suspend fun getPromotions(): List<PromotionProductDto>

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.ares.ewe.data.local.entity.FavoriteProductEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,4 +25,19 @@ interface FavoriteProductDao {
 
     @Query("DELETE FROM favorite_products WHERE productId = :productId")
     suspend fun deleteById(productId: String)
+
+    @Query("SELECT * FROM favorite_products ORDER BY createdAt DESC")
+    suspend fun getAllOnce(): List<FavoriteProductEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<FavoriteProductEntity>)
+
+    @Query("DELETE FROM favorite_products")
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(items: List<FavoriteProductEntity>) {
+        deleteAll()
+        insertAll(items)
+    }
 }

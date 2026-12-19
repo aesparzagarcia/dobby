@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,7 +54,8 @@ fun ShopDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val cartItemCount by viewModel.cartItemCount.collectAsState(0)
     val filteredProducts = uiState.filteredProducts
-    val productListState = rememberLazyListState()
+    // Al cambiar de categoría la lista empieza desde arriba.
+    val productListState = key(uiState.selectedCategoryId) { rememberLazyListState() }
     LaunchedEffect(uiState.searchQuery) {
         productListState.scrollToItem(0)
     }

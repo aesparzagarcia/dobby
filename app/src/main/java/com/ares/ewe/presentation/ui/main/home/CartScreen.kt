@@ -62,6 +62,7 @@ import com.ares.ewe.presentation.components.LoadingAsyncImage
 import com.ares.ewe.presentation.components.ProductImagePlaceholder
 import com.ares.ewe.core.pricing.OrderPricing
 import com.ares.ewe.domain.model.CartItem
+import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
 import com.ares.ewe.presentation.viewmodel.main.home.CartViewModel
 
 private val CartScreenBackground = Color(0xFFF7F5FA)
@@ -76,6 +77,11 @@ fun CartScreen(
     viewModel: CartViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val orderNotice by viewModel.orderNotice.collectAsState()
+
+    orderNotice?.let { notice ->
+        ServiceNoticeDialog(notice = notice, onDismiss = viewModel::dismissOrderNotice)
+    }
 
     LaunchedEffect(uiState.orderPlaced) {
         if (!uiState.orderPlaced) return@LaunchedEffect

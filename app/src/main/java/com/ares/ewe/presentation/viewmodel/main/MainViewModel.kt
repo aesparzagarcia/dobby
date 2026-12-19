@@ -2,20 +2,47 @@ package com.ares.ewe.presentation.viewmodel.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ares.ewe.data.repository.ServiceNoticeChecker
+import com.ares.ewe.domain.model.ServiceNotice
 import com.ares.ewe.domain.repository.AuthRepository
+import com.ares.ewe.domain.repository.FavoritesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val serviceNoticeChecker: ServiceNoticeChecker,
+    private val favoritesRepository: FavoritesRepository,
 ) : ViewModel() {
+
+    private val _serviceNotice = MutableStateFlow<ServiceNotice?>(null)
+    val serviceNotice: StateFlow<ServiceNotice?> = _serviceNotice.asStateFlow()
+    private var noticeJob: Job? = null
+
+    fun checkServiceNotice() {
+        if (noticeJob?.isActive == true) return
+        noticeJob = viewModelScope.launch {
+            serviceNoticeChecker.check()?.let { _serviceNotice.value = it }
+        }
+    }
+
+    fun refreshFavorites() = favoritesRepository.refresh()
+
+    fun dismissServiceNotice() {
+        _serviceNotice.value = null
+    }
 
     fun logout(onLoggedOut: () -> Unit) {
         viewModelScope.launch {
             if (authRepository.isLoggedIn.first()) {
+                favoritesRepository.syncBeforeLogout()
                 authRepository.logout()
             }
             onLoggedOut()

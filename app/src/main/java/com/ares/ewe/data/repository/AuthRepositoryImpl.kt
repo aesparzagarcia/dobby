@@ -107,6 +107,8 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun logout() {
+        // Antes de cerrar la sesión en el servidor: después ya no acepta este token.
+        consumerRealtimeCoordinator.onLogout()
         try {
             val refresh = sessionManager.refreshToken.first()?.trim().orEmpty()
             if (refresh.isNotEmpty()) {
@@ -115,7 +117,6 @@ class AuthRepositoryImpl @Inject constructor(
         } catch (_: Exception) {
             // Best-effort server revoke; always clear local session.
         }
-        consumerRealtimeCoordinator.onLogout()
         sessionManager.clearSession()
     }
 

@@ -1,6 +1,7 @@
 package com.ares.ewe.push
 
 import com.ares.ewe.data.local.datastore.SessionManager
+import com.ares.ewe.data.session.SessionEventBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,11 +13,24 @@ import javax.inject.Singleton
 @Singleton
 class ConsumerRealtimeCoordinator @Inject constructor(
     private val sessionManager: SessionManager,
+    private val sessionEventBus: SessionEventBus,
     private val consumerFirebaseAuth: ConsumerFirebaseAuth,
     private val pushTokenRegistrar: PushTokenRegistrar,
     private val orderRealtimeListener: ConsumerOrderRealtimeListener,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    init {
+        // La cuenta se abrió en otro dispositivo: este deja de escuchar sus pedidos.
+        scope.launch {
+            sessionEventBus.sessionReplaced.collect { replaced ->
+                if (replaced) {
+                    orderRealtimeListener.stop()
+                    consumerFirebaseAuth.signOut()
+                }
+            }
+        }
+    }
 
     fun onSessionReady() {
         scope.launch {

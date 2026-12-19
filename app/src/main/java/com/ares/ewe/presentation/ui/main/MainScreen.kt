@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ares.ewe.core.theme.DobbyColors
 import com.ares.ewe.domain.model.FeaturedPlace
 import com.ares.ewe.presentation.components.FloatingBottomNavBar
 import com.ares.ewe.presentation.components.MainTab
+import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
 import com.ares.ewe.presentation.ui.main.favorites.FavoritesTabScreen
 import com.ares.ewe.presentation.ui.main.home.HomeTabScreen
 import com.ares.ewe.presentation.ui.main.profile.ProfileTabScreen
@@ -43,6 +47,18 @@ fun HomeScreen(
     viewModel: MainViewModel = hiltViewModel()
 ) {
     var currentTab by remember { mutableStateOf(MainTab.Home) }
+    val serviceNotice by viewModel.serviceNotice.collectAsState()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.checkServiceNotice()
+        viewModel.refreshFavorites()
+        onPauseOrDispose { }
+    }
+
+    serviceNotice?.let { notice ->
+        ServiceNoticeDialog(notice = notice, onDismiss = viewModel::dismissServiceNotice)
+    }
+
     Surface(
         color = DobbyColors.CardSurface,
         modifier = Modifier
@@ -70,9 +86,12 @@ fun HomeScreen(
                     MainTab.Promotions -> PromotionsTabScreen(
                         onProductClick = onProductClick
                     )
-                    MainTab.Favorites -> FavoritesTabScreen(
-                        onProductClick = onProductClick
-                    )
+                    MainTab.Favorites -> {
+                        LaunchedEffect(Unit) { viewModel.refreshFavorites() }
+                        FavoritesTabScreen(
+                            onProductClick = onProductClick
+                        )
+                    }
                     MainTab.Profile -> ProfileTabScreen(
                         onLogout = { viewModel.logout(onLogout) },
                         onRequireLogin = onRequireLogin,

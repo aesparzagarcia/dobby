@@ -105,6 +105,8 @@ class ProductViewModel @Inject constructor(
         .map { it.sumOf { item -> item.quantity } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val favoriteSaveErrors = favoritesRepository.saveErrors
+
     init {
         loadProduct()
         observeFavorite()

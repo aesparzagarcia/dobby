@@ -1,5 +1,7 @@
 package com.ares.ewe.core.network
 
+import com.ares.ewe.domain.model.ServiceNotice
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.IOException
 import java.net.ConnectException
@@ -104,11 +106,26 @@ private fun timeoutError() = UserFacingApiError(
     "El servidor tardó demasiado en responder. Intenta de nuevo.",
 )
 
+/** Con `peek`: `string()` vacía el cuerpo y la segunda lectura del mismo error pierde el mensaje. */
+private fun HttpException.errorJson(): JsonObject? = try {
+    response()?.errorBody()?.source()?.peek()?.readUtf8()
+        ?.takeIf { it.isNotBlank() }
+        ?.let { JsonParser.parseString(it).asJsonObject }
+} catch (_: Exception) {
+    null
+}
+
+/** Rechazo del servidor con título propio (p. ej. sin repartidores); null en cualquier otro error. */
+fun Throwable.toServiceNotice(): ServiceNotice? {
+    val http = causeChain().firstOrNull { it is HttpException } as? HttpException ?: return null
+    val title = http.errorJson()?.get("title")?.takeIf { it.isJsonPrimitive }?.asString ?: return null
+    val message = parseHttpErrorBody(http) ?: return null
+    return ServiceNotice(title, message)
+}
+
 private fun parseHttpErrorBody(e: HttpException): String? {
     return try {
-        val body = e.response()?.errorBody()?.string().orEmpty()
-        if (body.isBlank()) return null
-        val el = JsonParser.parseString(body).asJsonObject
+        val el = e.errorJson() ?: return null
         when {
             el.has("error") && !el.get("error").isJsonNull -> el.get("error").asString.trim()
             el.has("message") && !el.get("message").isJsonNull -> el.get("message").asString.trim()

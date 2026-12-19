@@ -3,8 +3,11 @@ package com.ares.ewe.data.session
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,6 +18,19 @@ class SessionEventBus @Inject constructor() {
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val sessionExpired: SharedFlow<Unit> = _sessionExpired.asSharedFlow()
+
+    private val _sessionReplaced = MutableStateFlow(false)
+
+    /** La cuenta se abrió en otro dispositivo y falta mostrar el aviso. */
+    val sessionReplaced: StateFlow<Boolean> = _sessionReplaced.asStateFlow()
+
+    fun notifySessionReplaced() {
+        _sessionReplaced.value = true
+    }
+
+    fun acknowledgeSessionReplaced() {
+        _sessionReplaced.value = false
+    }
 
     private val expiredEventPending = AtomicBoolean(false)
 

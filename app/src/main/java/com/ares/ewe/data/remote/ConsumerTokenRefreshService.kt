@@ -4,6 +4,7 @@ import com.ares.ewe.core.DevServerStore
 import com.ares.ewe.data.local.datastore.SessionManager
 import com.ares.ewe.data.remote.model.AppRefreshRequest
 import com.ares.ewe.data.remote.model.AppRefreshResponse
+import com.ares.ewe.data.session.SessionEventBus
 import com.ares.ewe.di.DobbyNoAuthClient
 import com.google.gson.Gson
 import java.io.IOException
@@ -20,6 +21,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+/** `code` del 401 cuando la cuenta se abrió en otro dispositivo. */
+private const val SESSION_REPLACED_CODE = "SESSION_REPLACED"
 
 sealed interface ConsumerCoordinatorResult {
     data object NoRefreshStored : ConsumerCoordinatorResult
@@ -39,6 +43,7 @@ sealed interface ConsumerLaunchRefreshOutcome {
 @Singleton
 class ConsumerTokenRefreshService @Inject constructor(
     @DobbyNoAuthClient private val noAuthClient: OkHttpClient,
+    private val sessionEventBus: SessionEventBus,
 ) {
     private val gson = Gson()
     private val mutex = Mutex()
@@ -94,7 +99,12 @@ class ConsumerTokenRefreshService @Inject constructor(
         return try {
             noAuthClient.newCall(httpReq).execute().use { resp ->
                 when (resp.code) {
-                    401, 403 -> HttpRefreshResult.SessionInvalid
+                    401, 403 -> {
+                        if (resp.body?.string().orEmpty().contains(SESSION_REPLACED_CODE)) {
+                            sessionEventBus.notifySessionReplaced()
+                        }
+                        HttpRefreshResult.SessionInvalid
+                    }
                     409 -> HttpRefreshResult.TransientFailure
                     in 500..599 -> HttpRefreshResult.TransientFailure
                     else -> {
