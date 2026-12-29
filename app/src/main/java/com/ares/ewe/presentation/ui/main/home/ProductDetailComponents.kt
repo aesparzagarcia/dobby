@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -438,7 +437,6 @@ private fun ProductComboPicker(
 fun ProductDetailInfoCard(
     product: ProductDetail,
     ratingCount: Int,
-    deliveryEtaLabel: String,
     isProductAvailable: Boolean,
     modifier: Modifier = Modifier,
     selectedVariantId: String = "",
@@ -590,49 +588,21 @@ fun ProductDetailInfoCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccessTime,
-                        contentDescription = null,
-                        tint = primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = deliveryEtaLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = primary,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(18.dp),
-                    color = primary.copy(alpha = 0.25f),
+                Icon(
+                    imageVector = Icons.Default.RoomService,
+                    contentDescription = null,
+                    tint = statusColor,
+                    modifier = Modifier.size(16.dp),
                 )
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.RoomService,
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isProductAvailable) "Disponible" else "No disponible",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = statusColor,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isProductAvailable) "Disponible" else "No disponible",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = statusColor,
+                    fontWeight = FontWeight.Medium,
+                )
             }
         }
     }

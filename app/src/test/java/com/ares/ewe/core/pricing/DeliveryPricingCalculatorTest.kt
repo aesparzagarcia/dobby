@@ -52,7 +52,18 @@ class DeliveryPricingCalculatorTest {
             DeliveryPricingInput(distanceKm = 8.0, demandMultiplier = 1.2),
             config = config,
         )
-        assertEquals(127.2, result.finalDeliveryFee, 0.001)
+        // 106 * 1.2 = 127.2, sube a 127.50
+        assertEquals(127.5, result.finalDeliveryFee, 0.001)
+    }
+
+    @Test
+    fun roundUpToHalfPeso_goesToNextHalfOrPeso() {
+        assertEquals(30.5, roundUpToHalfPeso(30.29), 0.001)
+        assertEquals(27.5, roundUpToHalfPeso(27.34), 0.001)
+        assertEquals(28.0, roundUpToHalfPeso(27.67), 0.001)
+        assertEquals(27.5, roundUpToHalfPeso(27.50), 0.001)
+        assertEquals(27.0, roundUpToHalfPeso(27.0), 0.001)
+        assertEquals(0.0, roundUpToHalfPeso(0.0), 0.001)
     }
 
     @Test
@@ -62,11 +73,27 @@ class DeliveryPricingCalculatorTest {
             config = config,
         )
         val order = OrderPricing(productsSubtotal = 220.0, delivery = delivery)
-        assertEquals(17.6, order.serviceFee, 0.001)
+        // 220 * 8% = 17.60, sube a 18
+        assertEquals(18.0, order.serviceFee, 0.001)
         assertEquals(0.16, order.ivaRate, 0.001)
-        assertEquals(15.17, order.serviceFeeNet, 0.001)
-        assertEquals(2.43, order.serviceFeeIva, 0.001)
+        assertEquals(15.52, order.serviceFeeNet, 0.001)
+        assertEquals(2.48, order.serviceFeeIva, 0.001)
         assertEquals(order.serviceFee, order.serviceFeeNet + order.serviceFeeIva, 0.001)
-        assertEquals(343.6, order.grandTotal, 0.001)
+        assertEquals(344.0, order.grandTotal, 0.001)
+    }
+
+    @Test
+    fun orderPricing_serviceFee_respectsCap() {
+        val delivery = DeliveryPricingCalculator.waived(0.0)
+        fun fee(subtotal: Double, max: Double) =
+            OrderPricing(subtotal, delivery, serviceFeeRate = 0.10, serviceFeeMax = max).serviceFee
+
+        assertEquals(12.0, fee(120.0, 25.0), 0.001)
+        assertEquals(10.0, fee(99.0, 25.0), 0.001)
+        assertEquals(9.5, fee(93.0, 25.0), 0.001)
+        assertEquals(25.0, fee(249.0, 25.0), 0.001)
+        assertEquals(25.0, fee(250.0, 25.0), 0.001)
+        assertEquals(25.0, fee(480.0, 25.0), 0.001)
+        assertEquals(48.0, fee(480.0, 0.0), 0.001)
     }
 }

@@ -3,7 +3,6 @@ package com.ares.ewe.presentation.viewmodel.main.home
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ares.ewe.core.delivery.DeliveryEtaEstimator
 import com.ares.ewe.core.network.isAuthorizationError
 import com.ares.ewe.core.network.toServiceNotice
 import com.ares.ewe.core.network.toUserFacingMessage
@@ -53,8 +52,6 @@ data class CartUiState(
     val addressDetails: String? = null,
     val userLatitude: Double? = null,
     val userLongitude: Double? = null,
-    /** Valor por defecto del data class; en UI el `combine` asigna el resultado de [DeliveryEtaEstimator]. */
-    val estimatedDeliveryTime: String = "30–45 min",
     val paymentMethod: String = "Efectivo contra entrega",
     val isPlacingOrder: Boolean = false,
     val orderPlaced: Boolean = false,
@@ -87,7 +84,6 @@ class CartViewModel @Inject constructor(
             addressDetails = null,
             userLatitude = null,
             userLongitude = null,
-            estimatedDeliveryTime = "30–45 min",
             paymentMethod = "Efectivo contra entrega"
         )
     )
@@ -131,12 +127,6 @@ class CartViewModel @Inject constructor(
     ) { cart, delivery, shopLookup, pricingSettings, isLoggedIn ->
         val shopCoords = shopLookup.coordinatesByShopId
         val shopTypes = shopLookup.typeByShopId
-        val eta = DeliveryEtaEstimator.estimateLabel(
-            userLat = delivery.userLatitude,
-            userLng = delivery.userLongitude,
-            items = cart.items,
-            shopCoordsByShopId = shopCoords,
-        )
         val productsSubtotal = cart.productsSubtotal
         val distanceKm = GeoDistance.maxRoadKmFromPickups(
             userLat = delivery.userLatitude,
@@ -159,6 +149,7 @@ class CartViewModel @Inject constructor(
                     delivery = DeliveryPricingCalculator.waived(distanceKm ?: 0.0),
                     ivaRate = pricingSettings.ivaRate,
                     serviceFeeRate = pricingSettings.serviceFeeRate,
+                    serviceFeeMax = pricingSettings.serviceFeeMax,
                 )
             }
             else -> distanceKm?.let { km ->
@@ -175,6 +166,7 @@ class CartViewModel @Inject constructor(
                     delivery = deliveryBreakdown,
                     ivaRate = pricingSettings.ivaRate,
                     serviceFeeRate = pricingSettings.serviceFeeRate,
+                    serviceFeeMax = pricingSettings.serviceFeeMax,
                 )
             }
         }
@@ -193,7 +185,6 @@ class CartViewModel @Inject constructor(
             addressDetails = delivery.addressDetails,
             userLatitude = delivery.userLatitude,
             userLongitude = delivery.userLongitude,
-            estimatedDeliveryTime = eta,
             paymentMethod = delivery.paymentMethod,
             isPlacingOrder = delivery.isPlacingOrder,
             orderPlaced = delivery.orderPlaced,

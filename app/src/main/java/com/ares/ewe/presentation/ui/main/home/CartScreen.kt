@@ -3,6 +3,7 @@ package com.ares.ewe.presentation.ui.main.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,9 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Payment
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.res.painterResource
@@ -44,6 +46,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,6 +66,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.ares.ewe.presentation.components.LoadingAsyncImage
 import com.ares.ewe.presentation.components.ProductImagePlaceholder
 import com.ares.ewe.core.pricing.OrderPricing
+import com.ares.ewe.core.pricing.normalizeServiceFeeRate
 import com.ares.ewe.domain.model.CartItem
 import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
 import com.ares.ewe.presentation.viewmodel.main.home.CartViewModel
@@ -152,7 +158,6 @@ fun CartScreen(
                     addressLabel = uiState.addressLabel,
                     addressText = uiState.addressText,
                     addressDetails = uiState.addressDetails,
-                    estimatedDeliveryTime = uiState.estimatedDeliveryTime,
                     paymentMethod = uiState.paymentMethod,
                 )
                 if (uiState.placeOrderError != null) {
@@ -324,11 +329,8 @@ private fun CartPricingFooter(
             amount = pricing.productsSubtotal,
         )
         if (pricing.serviceFee > 0) {
-            val ivaPct = (pricing.ivaRate * 100.0).toInt().coerceAtLeast(0)
             Spacer(modifier = Modifier.height(4.dp))
-            PricingLine(label = "Tarifa de uso de la app", amount = pricing.serviceFeeNet)
-            Spacer(modifier = Modifier.height(4.dp))
-            PricingLine(label = "IVA ($ivaPct%)", amount = pricing.serviceFeeIva)
+            ServiceFeeLine(pricing)
         }
         if (!isCarWashCart) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -366,6 +368,61 @@ private fun CartPricingFooter(
 }
 
 @Composable
+private fun ServiceFeeLine(pricing: OrderPricing) {
+    var showInfo by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.clickable { showInfo = true },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Tarifa de servicio (IVA incluido)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Filled.Info,
+                contentDescription = "Qué cubre la tarifa de servicio",
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = money(pricing.serviceFee),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text("Tarifa de servicio") },
+            text = { Text(serviceFeeInfo(pricing)) },
+            confirmButton = {
+                TextButton(onClick = { showInfo = false }) { Text("Entendido") }
+            },
+        )
+    }
+}
+
+private fun serviceFeeInfo(pricing: OrderPricing): String {
+    val percent = String.format(Locale.US, "%.2f", normalizeServiceFeeRate(pricing.serviceFeeRate) * 100.0)
+        .trimEnd('0')
+        .trimEnd('.')
+    val cap = if (pricing.serviceFeeMax > 0.0) {
+        ", con un máximo de ${money(pricing.serviceFeeMax)} por pedido"
+    } else {
+        ""
+    }
+    return "Nos ayuda a operar Dobbi y a darte soporte. Es el $percent% del subtotal, redondeado al siguiente \$0.50$cap. Ya incluye IVA."
+}
+
+@Composable
 private fun PricingLine(
     label: String,
     amount: Double,
@@ -396,7 +453,6 @@ private fun CartDetailsSection(
     addressLabel: String,
     addressText: String,
     addressDetails: String?,
-    estimatedDeliveryTime: String,
     paymentMethod: String,
     modifier: Modifier = Modifier
 ) {
@@ -425,15 +481,6 @@ private fun CartDetailsSection(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             )
         }
-        DetailBlock(
-            title = "Entrega estimada",
-            icon = Icons.Default.Schedule,
-            content = estimatedDeliveryTime
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 16.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        )
         DetailBlock(
             title = "Método de pago",
             icon = Icons.Default.Payment,

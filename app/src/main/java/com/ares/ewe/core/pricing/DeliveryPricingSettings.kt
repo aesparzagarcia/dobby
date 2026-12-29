@@ -19,6 +19,8 @@ data class DeliveryPricingSettings(
     val ivaRate: Double = DEFAULT_IVA_RATE,
     /** Tarifa de uso (fracción, ej. 0.10). */
     val serviceFeeRate: Double = DEFAULT_SERVICE_FEE_RATE,
+    /** Tope de la tarifa por pedido, en pesos con IVA. 0 = sin tope. */
+    val serviceFeeMax: Double = DEFAULT_SERVICE_FEE_MAX,
 ) {
     companion object {
         val DEFAULT = DeliveryPricingSettings(
@@ -35,6 +37,7 @@ data class DeliveryPricingSettings(
             zoneDFee = 50.0,
             ivaRate = DEFAULT_IVA_RATE,
             serviceFeeRate = DEFAULT_SERVICE_FEE_RATE,
+            serviceFeeMax = DEFAULT_SERVICE_FEE_MAX,
         )
     }
 }

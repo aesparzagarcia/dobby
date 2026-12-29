@@ -23,7 +23,7 @@ object DeliveryPricingCalculator {
         val weather = if (input.isRaining) config.weatherFee else 0.0
         val subtotal = roundMoney(baseFee + distanceFee + zone + weather)
         val multiplier = input.demandMultiplier.coerceAtLeast(1.0)
-        val finalFee = roundMoney(subtotal * multiplier)
+        val finalFee = roundUpToHalfPeso(subtotal * multiplier)
         return DeliveryPricingBreakdown(
             distanceKm = roundMoney(distanceKm),
             baseFee = baseFee,
