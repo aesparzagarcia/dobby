@@ -184,6 +184,9 @@ dependencies {
     // Misma lógica punto-en-polígono que el ecosistema Google Maps (evita desajustes con LatLng).
     implementation("com.google.maps.android:android-maps-utils:3.10.0")
 
+    // Aviso de versión nueva desde Google Play
+    implementation(libs.play.app.update)
+
     // Escáner de códigos de barras (pago de servicios)
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 

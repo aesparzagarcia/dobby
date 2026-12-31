@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ares.ewe.presentation.viewmodel.splash.SplashViewModel
-import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
@@ -20,7 +19,6 @@ fun SplashScreen(
     viewModel: SplashViewModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) {
-        delay(800)
         if (viewModel.shouldOpenHomeAfterSplash()) {
             onOpenHome()
         } else {

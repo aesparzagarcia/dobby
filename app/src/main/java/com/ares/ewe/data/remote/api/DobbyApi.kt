@@ -64,6 +64,9 @@ interface DobbyApi {
     @GET("app/service-notice")
     suspend fun getServiceNotice(): com.ares.ewe.data.remote.model.ServiceNoticeResponse
 
+    @GET("app/min-version/android")
+    suspend fun getMinVersion(): com.ares.ewe.data.remote.model.MinVersionResponse
+
     @GET("app/delivery-pricing-config")
     suspend fun getDeliveryPricingConfig(): DeliveryPricingConfigDto
 

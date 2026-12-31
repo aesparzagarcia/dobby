@@ -1,5 +1,7 @@
 package com.ares.ewe.presentation.ui.main
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,11 +29,14 @@ import com.ares.ewe.presentation.components.MainTab
 import com.ares.ewe.presentation.components.photoGlassSource
 import com.ares.ewe.presentation.components.rememberPhotoGlassState
 import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
+import com.ares.ewe.presentation.ui.components.UpdateReadyDialog
 import com.ares.ewe.presentation.ui.main.favorites.FavoritesTabScreen
 import com.ares.ewe.presentation.ui.main.home.HomeTabScreen
 import com.ares.ewe.presentation.ui.main.profile.ProfileTabScreen
 import com.ares.ewe.presentation.ui.main.promotions.PromotionsTabScreen
 import com.ares.ewe.presentation.viewmodel.main.MainViewModel
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
 
 @Composable
 fun HomeScreen(
@@ -52,15 +57,38 @@ fun HomeScreen(
     var currentTab by remember { mutableStateOf(MainTab.Home) }
     val barGlass = rememberPhotoGlassState()
     val serviceNotice by viewModel.serviceNotice.collectAsState()
+    val updateToOffer by viewModel.updateToOffer.collectAsState()
+    val updateReady by viewModel.updateReadyToInstall.collectAsState()
+    val updateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { }
 
     LifecycleResumeEffect(Unit) {
-        viewModel.checkServiceNotice()
+        viewModel.checkNotices()
         viewModel.refreshFavorites()
         onPauseOrDispose { }
     }
 
     serviceNotice?.let { notice ->
         ServiceNoticeDialog(notice = notice, onDismiss = viewModel::dismissServiceNotice)
+    }
+
+    // Google Play muestra su propio aviso y descarga la versión nueva mientras el cliente sigue en la app.
+    LaunchedEffect(updateToOffer) {
+        val info = updateToOffer ?: return@LaunchedEffect
+        viewModel.onUpdateOffered()
+        viewModel.updateManager.startUpdateFlowForResult(
+            info,
+            updateLauncher,
+            AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build(),
+        )
+    }
+
+    if (updateReady && serviceNotice == null) {
+        UpdateReadyDialog(
+            onInstall = viewModel::installUpdate,
+            onDismiss = viewModel::postponeUpdate,
+        )
     }
 
     Surface(

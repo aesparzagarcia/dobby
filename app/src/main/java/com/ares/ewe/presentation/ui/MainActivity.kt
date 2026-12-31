@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +21,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.lifecycleScope
 import com.ares.ewe.R
 import com.ares.ewe.core.theme.DobbyTheme
 import com.ares.ewe.presentation.ui.navigation.DobbyNavigation
+import com.ares.ewe.presentation.ui.update.RequiredUpdateScreen
+import com.ares.ewe.presentation.viewmodel.update.RequiredUpdateViewModel
 import com.ares.ewe.push.ConsumerOrderRealtimeBus
 import com.ares.ewe.push.ConsumerRealtimeCoordinator
 import com.ares.ewe.push.OrderStatusNotificationHelper
@@ -234,11 +239,21 @@ fun DobbyApp(
     pendingShopName: String? = null,
     pendingShopNonce: Int = 0,
     onPendingShopNavigated: () -> Unit = {},
+    updateViewModel: RequiredUpdateViewModel = hiltViewModel(),
 ) {
+    val updateRequired by updateViewModel.isRequired.collectAsState()
+    LifecycleResumeEffect(Unit) {
+        updateViewModel.refresh()
+        onPauseOrDispose { }
+    }
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (updateRequired) {
+            RequiredUpdateScreen(viewModel = updateViewModel)
+            return@Surface
+        }
         DobbyNavigation(
             pendingOrderTrackingId = pendingOrderTrackingId,
             onPendingOrderTrackingNavigated = onPendingOrderTrackingNavigated,
