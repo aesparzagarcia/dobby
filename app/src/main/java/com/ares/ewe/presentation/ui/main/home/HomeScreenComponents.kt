@@ -174,11 +174,9 @@ private data class HomeCategoryItem(
 private const val HomeCategoryRowScale = 0.9f
 
 @Composable
-fun HomeAddressSearchHeader(
+fun HomeAddressHeader(
     addressLabel: String?,
     address: String?,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
     onAddressClick: () -> Unit,
     modifier: Modifier = Modifier,
     addressCallout: @Composable () -> Unit = {},
@@ -186,8 +184,7 @@ fun HomeAddressSearchHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(HomeBg)
-            .padding(bottom = 4.dp),
+            .background(HomeBg),
     ) {
         Row(
             modifier = Modifier
@@ -229,7 +226,21 @@ fun HomeAddressSearchHeader(
         }
 
         addressCallout()
+    }
+}
 
+@Composable
+fun HomeSearchBar(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(HomeBg)
+            .padding(bottom = 4.dp),
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

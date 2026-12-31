@@ -1,7 +1,7 @@
 package com.ares.ewe.presentation.ui.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,12 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ares.ewe.core.theme.DobbyColors
 import com.ares.ewe.domain.model.FeaturedPlace
 import com.ares.ewe.presentation.components.FloatingBottomNavBar
 import com.ares.ewe.presentation.components.MainTab
+import com.ares.ewe.presentation.components.photoGlassSource
+import com.ares.ewe.presentation.components.rememberPhotoGlassState
 import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
 import com.ares.ewe.presentation.ui.main.favorites.FavoritesTabScreen
 import com.ares.ewe.presentation.ui.main.home.HomeTabScreen
@@ -47,6 +50,7 @@ fun HomeScreen(
     viewModel: MainViewModel = hiltViewModel()
 ) {
     var currentTab by remember { mutableStateOf(MainTab.Home) }
+    val barGlass = rememberPhotoGlassState()
     val serviceNotice by viewModel.serviceNotice.collectAsState()
 
     LifecycleResumeEffect(Unit) {
@@ -65,24 +69,31 @@ fun HomeScreen(
             .fillMaxSize()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .photoGlassSource(barGlass)
+                    // Fondo opaco dentro de lo capturado: sin él, el texto nítido se vería tras el vidrio.
+                    .background(DobbyColors.CardSurface)
                     .statusBarsPadding()
             ) {
+                // Inicio queda armado al cambiar de pestaña: reconstruirlo congelaba la animación de la barra.
+                HomeTabScreen(
+                    onPlaceClick = onPlaceClick,
+                    onAdClick = onAdClick,
+                    onAddressLabelClick = onAddressLabelClick,
+                    onProductClick = onProductClick,
+                    onCartClick = onCartClick,
+                    onTrackOrderClick = onTrackOrderClick,
+                    onActiveOrdersClick = onActiveOrdersClick,
+                    onBestSellersClick = onBestSellersClick,
+                    onFeaturedPlacesClick = onFeaturedPlacesClick,
+                    onPromotionsTabClick = { currentTab = MainTab.Promotions },
+                    modifier = Modifier.placedWhen(currentTab == MainTab.Home),
+                    isActive = currentTab == MainTab.Home,
+                )
                 when (currentTab) {
-                    MainTab.Home -> HomeTabScreen(
-                        onPlaceClick = onPlaceClick,
-                        onAdClick = onAdClick,
-                        onAddressLabelClick = onAddressLabelClick,
-                        onProductClick = onProductClick,
-                        onCartClick = onCartClick,
-                        onTrackOrderClick = onTrackOrderClick,
-                        onActiveOrdersClick = onActiveOrdersClick,
-                        onBestSellersClick = onBestSellersClick,
-                        onFeaturedPlacesClick = onFeaturedPlacesClick,
-                        onPromotionsTabClick = { currentTab = MainTab.Promotions },
-                    )
+                    MainTab.Home -> Unit
                     MainTab.Promotions -> PromotionsTabScreen(
                         onProductClick = onProductClick
                     )
@@ -103,10 +114,19 @@ fun HomeScreen(
             FloatingBottomNavBar(
                 currentTab = currentTab,
                 onTabSelected = { currentTab = it },
+                glass = barGlass,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
             )
         }
     }
 
+}
+
+/** Mide siempre el contenido, pero sin colocarlo no se dibuja ni recibe toques. */
+private fun Modifier.placedWhen(visible: Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) {
+        if (visible) placeable.place(0, 0)
+    }
 }

@@ -2,6 +2,7 @@ package com.ares.ewe.presentation.ui.main.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,13 +35,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,6 +59,9 @@ import com.ares.ewe.core.theme.DobbyPureScale
 import com.ares.ewe.domain.model.FeaturedPlace
 import com.ares.ewe.presentation.components.DeliveryAddressCallout
 import com.ares.ewe.presentation.components.MainTabContentBottomInset
+import com.ares.ewe.presentation.components.collapsingHeader
+import com.ares.ewe.presentation.components.collapsingHeaderItem
+import com.ares.ewe.presentation.components.rememberCollapsingHeaderState
 import com.ares.ewe.presentation.viewmodel.main.home.HomeTabViewModel
 import kotlinx.coroutines.delay
 
@@ -76,13 +83,21 @@ fun HomeTabScreen(
     onFeaturedPlacesClick: () -> Unit = {},
     onPromotionsTabClick: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** `false` while another tab is on screen: Home stays composed but hidden and idle. */
+    isActive: Boolean = true,
     viewModel: HomeTabViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val cartItemCount by viewModel.cartItemCount.collectAsState(0)
     val lifecycleOwner = LocalLifecycleOwner.current
     var wasStopped by remember { mutableStateOf(false) }
-    DisposableEffect(lifecycleOwner, viewModel) {
+    val currentIsActive by rememberUpdatedState(isActive)
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(isActive, viewModel) {
+        if (!isActive) {
+            focusManager.clearFocus()
+            return@LaunchedEffect
+        }
         // Re-entering Home tab (still resumed): one silent refresh if we already have data.
         val hasCatalog =
             viewModel.uiState.value.featuredPlaces.isNotEmpty() ||
@@ -93,13 +108,15 @@ fun HomeTabScreen(
         ) {
             viewModel.refreshOnForeground()
         }
+    }
+    DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> wasStopped = true
                 Lifecycle.Event.ON_RESUME -> {
                     if (wasStopped) {
                         wasStopped = false
-                        viewModel.refreshOnForeground()
+                        if (currentIsActive) viewModel.refreshOnForeground()
                     }
                 }
                 else -> Unit
@@ -160,7 +177,11 @@ fun HomeTabScreen(
             }
             else -> {
                 val listState = rememberLazyListState()
+                val headerState = rememberCollapsingHeaderState(listState)
+                // «Ver todo» cambia la categoría con los filtros ocultos: se muestran para que se note.
+                LaunchedEffect(quickCategory) { headerState.expand() }
                 LaunchedEffect(uiState.activeOrders.map { it.id }) {
+                    headerState.expand()
                     listState.scrollToItem(0)
                 }
 
@@ -196,11 +217,9 @@ fun HomeTabScreen(
                     }
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Column {
-                            HomeAddressSearchHeader(
+                            HomeAddressHeader(
                                 addressLabel = uiState.addressLabel,
                                 address = uiState.address,
-                                searchQuery = uiState.searchQuery,
-                                onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
                                 onAddressClick = onAddressLabelClick,
                                 addressCallout = {
                                     if (uiState.addressFetchCompleted &&
@@ -219,13 +238,22 @@ fun HomeTabScreen(
                                     }
                                 },
                             )
-                            HomeCategoryRow(
-                                selected = quickCategory,
-                                onCategorySelected = { cat ->
-                                    quickCategory = cat
-                                },
-                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                            )
+                            Column(modifier = Modifier.collapsingHeader(headerState)) {
+                                HomeSearchBar(
+                                    searchQuery = uiState.searchQuery,
+                                    onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
+                                    modifier = Modifier.collapsingHeaderItem(headerState, from = 0f, to = 0.55f),
+                                )
+                                HomeCategoryRow(
+                                    selected = quickCategory,
+                                    onCategorySelected = { cat ->
+                                        quickCategory = cat
+                                    },
+                                    modifier = Modifier
+                                        .collapsingHeaderItem(headerState, from = 0.35f, to = 0.95f)
+                                        .padding(top = 4.dp, bottom = 8.dp),
+                                )
+                            }
                         }
                         CartIconBadge(
                             itemCount = cartItemCount,
@@ -238,13 +266,18 @@ fun HomeTabScreen(
                         onRefresh = { viewModel.refresh() },
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .nestedScroll(headerState.nestedScrollConnection),
                     ) {
                         val restaurantsOnly = filteredPlaces.filter {
                             !it.isService && (it.shopType == "RESTAURANT" || it.shopType == null)
                         }
                         val servicesOnly = filteredPlaces.filter { it.isService }
 
+                        val isDragged by listState.interactionSource.collectIsDraggedAsState()
+                        LaunchedEffect(isDragged) {
+                            if (isDragged) focusManager.clearFocus()
+                        }
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
@@ -360,6 +393,7 @@ fun HomeTabScreen(
                                 item(key = "ads") {
                                     AdsCarousel(
                                         slides = buildWeightedAdCarouselSlides(uiState.ads),
+                                        isActive = isActive,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(160.dp)
@@ -439,12 +473,13 @@ fun HomeTabScreen(
 @Composable
 private fun AdsCarousel(
     slides: List<AdCarouselSlide>,
+    isActive: Boolean,
     modifier: Modifier = Modifier,
     onAdClick: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(slides.size) {
-        if (slides.size <= 1) return@LaunchedEffect
+    LaunchedEffect(slides.size, isActive) {
+        if (!isActive || slides.size <= 1) return@LaunchedEffect
         while (true) {
             delay(2000L)
             val next = (listState.firstVisibleItemIndex + 1) % slides.size
