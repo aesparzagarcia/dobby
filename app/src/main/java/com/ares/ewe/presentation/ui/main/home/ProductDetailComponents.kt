@@ -5,8 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -55,7 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -69,16 +73,21 @@ import com.ares.ewe.domain.model.ProductDetail
 import com.ares.ewe.domain.model.ProductOptionGroup
 import com.ares.ewe.domain.model.ProductVariant
 import com.ares.ewe.presentation.components.LoadingAsyncImage
+import com.ares.ewe.presentation.components.PhotoGlassState
 import com.ares.ewe.presentation.components.ProductImagePlaceholder
+import com.ares.ewe.presentation.components.photoGlass
+import com.ares.ewe.presentation.components.photoGlassSource
+import com.ares.ewe.presentation.components.rememberPhotoGlassState
 import java.util.Locale
 
 private val CardOverlap = 24.dp
+/** Width / height of the area where the photo is fitted. Same value as iOS `heroPhotoAspect`. */
+private const val HeroPhotoAspect = 1.2f
 private val RatingPillBg = Color(0xFFF3F4F6)
 private val MutedText = Color(0xFF6B7280)
 private val QuantityPillBg = Color(0xFFF3F4F6)
 private val ClosedGray = Color(0xFF6B7280)
 private val PromoOrange = Color(0xFFFF8A3D)
-private val OverlayButtonBg = Color.White
 
 @Composable
 fun ProductDetailHero(
@@ -98,12 +107,14 @@ fun ProductDetailHero(
             else listState.firstVisibleItemIndex.coerceIn(0, imageCount - 1)
         }
     }
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val glass = rememberPhotoGlassState()
     val displayUrls = if (imageUrls.isEmpty()) listOf<String?>(null) else imageUrls
 
     Box(modifier = modifier.fillMaxWidth().aspectRatio(1f)) {
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().photoGlassSource(glass),
         ) {
             itemsIndexed(displayUrls) { _, url ->
                 Box(
@@ -116,22 +127,33 @@ fun ProductDetailHero(
                     LoadingAsyncImage(
                         model = url,
                         contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .statusBarsPadding()
-                            .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 20.dp,
-                                bottom = CardOverlap + 12.dp,
-                            ),
+                        modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
                         placeholderBackground = Color.White,
+                        backdropAspect = HeroPhotoAspect,
+                        contentPadding = PaddingValues(
+                            top = statusBarHeight + 20.dp,
+                            bottom = CardOverlap,
+                        ),
                         error = { ProductImagePlaceholder() },
                     )
                 }
             }
         }
+
+        // Keeps the dark status bar icons readable over dark photos.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(statusBarHeight + 20.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.65f),
+                        0.5f to Color.White.copy(alpha = 0.65f),
+                        1f to Color.White.copy(alpha = 0f),
+                    ),
+                ),
+        )
 
         if (displayUrls.size > 1) {
             Row(
@@ -162,15 +184,16 @@ fun ProductDetailHero(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProductDetailOverlayIconButton(onClick = onBack) {
+            ProductDetailOverlayIconButton(onClick = onBack, glass = glass) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
             }
             Spacer(modifier = Modifier.weight(1f))
-            CartIconBadge(itemCount = cartItemCount, onClick = onCartClick)
+            CartIconBadge(itemCount = cartItemCount, onClick = onCartClick, glass = glass)
         }
 
         ProductDetailOverlayIconButton(
             onClick = onFavoriteClick,
+            glass = glass,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = CardOverlap + 12.dp),
@@ -187,6 +210,7 @@ fun ProductDetailHero(
 @Composable
 private fun ProductDetailOverlayIconButton(
     onClick: () -> Unit,
+    glass: PhotoGlassState,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -194,9 +218,7 @@ private fun ProductDetailOverlayIconButton(
         onClick = onClick,
         modifier = modifier
             .size(44.dp)
-            .shadow(4.dp, CircleShape)
-            .clip(CircleShape)
-            .background(OverlayButtonBg),
+            .photoGlass(glass),
     ) {
         content()
     }
@@ -692,10 +714,12 @@ fun ProductDetailBottomBar(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Añadir al carrito",
+                    text = "Añadir",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 VerticalDivider(
@@ -710,6 +734,8 @@ fun ProductDetailBottomBar(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

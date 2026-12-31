@@ -2,7 +2,9 @@ package com.ares.ewe.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,8 @@ private val ImagePlaceholderGray = Color(0xFFF3F4F6)
  * [backdropAspect] is the container's width / height. When set, the bars left by
  * [ContentScale.Fit] are filled with a blurred copy of the photo, unless the photo
  * already has a white or transparent background.
+ *
+ * [contentPadding] insets the photo but not the blurred fill, which still covers the container.
  */
 @Composable
 fun LoadingAsyncImage(
@@ -31,11 +35,12 @@ fun LoadingAsyncImage(
     contentScale: ContentScale = ContentScale.Crop,
     placeholderBackground: Color = ImagePlaceholderGray,
     backdropAspect: Float? = null,
+    contentPadding: PaddingValues = PaddingValues(),
     error: @Composable (() -> Unit)? = null,
 ) {
     if (model == null) {
         Box(
-            modifier = modifier.background(placeholderBackground),
+            modifier = modifier.background(placeholderBackground).padding(contentPadding),
             contentAlignment = Alignment.Center,
         ) {
             error?.invoke()
@@ -62,7 +67,7 @@ fun LoadingAsyncImage(
         },
         error = {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 error?.invoke()
@@ -76,7 +81,7 @@ fun LoadingAsyncImage(
                     containerAspect = backdropAspect,
                 )
             }
-            SubcomposeAsyncImageContent()
+            SubcomposeAsyncImageContent(modifier = Modifier.padding(contentPadding))
         },
     )
 }

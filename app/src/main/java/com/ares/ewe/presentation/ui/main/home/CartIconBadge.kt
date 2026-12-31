@@ -19,20 +19,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ares.ewe.presentation.components.PhotoGlassState
+import com.ares.ewe.presentation.components.photoGlass
 
 @Composable
 fun CartIconBadge(
     itemCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Frosted circle behind the icon, for screens where it sits on top of a photo. */
+    glass: PhotoGlassState? = null,
 ) {
     // Badge sits outside IconButton — Material IconButton clips children, so an offset badge gets cut off.
     Box(
         modifier = modifier
-            .padding(top = 6.dp, end = 4.dp)
+            .then(if (glass != null) Modifier else Modifier.padding(top = 6.dp, end = 4.dp))
             .size(48.dp),
         contentAlignment = Alignment.Center,
     ) {
+        if (glass != null) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .photoGlass(glass),
+            )
+        }
         IconButton(onClick = onClick, modifier = Modifier.matchParentSize()) {
             Icon(
                 imageVector = Icons.Default.ShoppingCart,
