@@ -154,6 +154,15 @@ data class Ad(
     val email: String?,
     val facebookUrl: String?,
     val instagramUrl: String?,
+    val logoUrl: String? = null,
+    val category: String? = null,
+    val websiteUrl: String? = null,
+    val linkedStoreId: String? = null,
+    val couponCode: String? = null,
+    val discountPercent: Int? = null,
+    val buttonText: String? = null,
+    /** NONE, OPEN_URL, CALL, WHATSAPP, OPEN_STORE, APPLY_COUPON. */
+    val buttonAction: String? = null,
     /** 0 = normal … 3 = premium (más apariciones en carrusel). */
     val priority: Int = 0,
 )

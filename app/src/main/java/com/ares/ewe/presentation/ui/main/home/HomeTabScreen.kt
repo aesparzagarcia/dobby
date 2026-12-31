@@ -470,6 +470,9 @@ fun HomeTabScreen(
     }
 }
 
+/** Approximate width / height of the ad card. Same value as iOS `adCardAspect`. */
+private const val AdCardAspect = 2.6f
+
 @Composable
 private fun AdsCarousel(
     slides: List<AdCarouselSlide>,
@@ -515,7 +518,10 @@ private fun AdsCarousel(
                             model = ad.imageUrl,
                             contentDescription = ad.name,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
+                            // Full width always visible: wide banners are not cut on the sides.
+                            contentScale = ContentScale.FillWidth,
+                            placeholderBackground = Color.White,
+                            backdropAspect = AdCardAspect,
                             error = {
                                 Text(
                                     text = ad.name.take(1).uppercase(),

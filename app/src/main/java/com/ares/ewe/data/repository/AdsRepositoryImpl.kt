@@ -29,6 +29,14 @@ class AdsRepositoryImpl @Inject constructor(
         email = dto.email,
         facebookUrl = dto.facebookUrl,
         instagramUrl = dto.instagramUrl,
+        logoUrl = dto.logoUrl?.takeIf { it.isNotBlank() }.toFullImageUrl(),
+        category = dto.category,
+        websiteUrl = dto.websiteUrl,
+        linkedStoreId = dto.linkedStoreId,
+        couponCode = dto.couponCode,
+        discountPercent = dto.discountPercent,
+        buttonText = dto.buttonText,
+        buttonAction = dto.buttonAction,
         priority = (dto.priority ?: 0).coerceIn(0, 3),
     )
 

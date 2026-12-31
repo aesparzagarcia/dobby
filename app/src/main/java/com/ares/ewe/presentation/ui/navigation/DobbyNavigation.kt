@@ -520,6 +520,16 @@ fun DobbyNavigation(
         ) {
             AdDetailScreen(
                 onBack = { navController.popBackStack() },
+                onOpenShop = { shopId, shopName ->
+                    handlePlaceClick(
+                        FeaturedPlace(
+                            id = shopId,
+                            name = shopName.ifBlank { "Tienda" },
+                            imageUrl = null,
+                            typeLabel = "Tienda",
+                        ),
+                    )
+                },
                 onCartClick = { navController.navigate(DobbyScreens.Cart) }
             )
         }
