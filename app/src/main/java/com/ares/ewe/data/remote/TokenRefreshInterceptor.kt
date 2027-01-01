@@ -54,8 +54,7 @@ class TokenRefreshInterceptor @Inject constructor(
 
         when (result) {
             is ConsumerCoordinatorResult.NoRefreshStored -> {
-                runBlocking { sessionManager.clearSession() }
-                sessionEventBus.notifySessionExpired()
+                expireSession()
                 return chain.proceed(
                     request.newBuilder()
                         .header(DobbyConsumerHttpAuthPolicy.HEADER_AUTH_RETRY, "1")
@@ -64,8 +63,7 @@ class TokenRefreshInterceptor @Inject constructor(
                 )
             }
             is ConsumerCoordinatorResult.SessionInvalid -> {
-                runBlocking { sessionManager.clearSession() }
-                sessionEventBus.notifySessionExpired()
+                expireSession()
                 return chain.proceed(
                     request.newBuilder()
                         .header(DobbyConsumerHttpAuthPolicy.HEADER_AUTH_RETRY, "1")
@@ -90,8 +88,7 @@ class TokenRefreshInterceptor @Inject constructor(
                 val retryResp = chain.proceed(retry)
                 if (retryResp.code == 401) {
                     retryResp.close()
-                    runBlocking { sessionManager.clearSession() }
-                    sessionEventBus.notifySessionExpired()
+                    expireSession()
                     return chain.proceed(
                         request.newBuilder()
                             .header(DobbyConsumerHttpAuthPolicy.HEADER_AUTH_RETRY, "1")
@@ -102,5 +99,13 @@ class TokenRefreshInterceptor @Inject constructor(
                 return retryResp
             }
         }
+    }
+
+    /** Sin sesión guardada, el cliente ya la cerró (o ya se avisó): no se muestra el aviso. */
+    private fun expireSession() {
+        val hadSession = runBlocking {
+            sessionManager.isLoggedIn.first().also { sessionManager.clearSession() }
+        }
+        sessionEventBus.notifySessionExpired(showNotice = hadSession)
     }
 }

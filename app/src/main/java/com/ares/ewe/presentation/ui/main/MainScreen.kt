@@ -32,6 +32,7 @@ import com.ares.ewe.presentation.ui.components.ServiceNoticeDialog
 import com.ares.ewe.presentation.ui.components.UpdateReadyDialog
 import com.ares.ewe.presentation.ui.main.favorites.FavoritesTabScreen
 import com.ares.ewe.presentation.ui.main.home.HomeTabScreen
+import com.ares.ewe.presentation.ui.main.profile.JoinTeamOption
 import com.ares.ewe.presentation.ui.main.profile.ProfileTabScreen
 import com.ares.ewe.presentation.ui.main.promotions.PromotionsTabScreen
 import com.ares.ewe.presentation.viewmodel.main.MainViewModel
@@ -52,6 +53,7 @@ fun HomeScreen(
     onBestSellersClick: () -> Unit = {},
     onFeaturedPlacesClick: () -> Unit = {},
     onOrderHistoryClick: () -> Unit = {},
+    onJoinTeamClick: (JoinTeamOption) -> Unit = {},
     viewModel: MainViewModel = hiltViewModel()
 ) {
     var currentTab by remember { mutableStateOf(MainTab.Home) }
@@ -135,6 +137,7 @@ fun HomeScreen(
                         onLogout = { viewModel.logout(onLogout) },
                         onRequireLogin = onRequireLogin,
                         onOrdersClick = onOrderHistoryClick,
+                        onJoinTeamClick = onJoinTeamClick,
                         onGoHome = { currentTab = MainTab.Home },
                     )
                 }

@@ -48,6 +48,8 @@ fun CartIconBadge(
             Icon(
                 imageVector = Icons.Default.ShoppingCart,
                 contentDescription = "Carrito",
+                // Fijo: dentro de un TopAppBar heredaría el gris de sus acciones.
+                tint = MaterialTheme.colorScheme.onSurface,
             )
         }
         if (itemCount > 0) {

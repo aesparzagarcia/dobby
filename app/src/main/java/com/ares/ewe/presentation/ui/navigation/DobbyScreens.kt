@@ -21,6 +21,7 @@ object DobbyScreens {
     const val OrderTracking = "order_tracking/{orderId}/{returnToHistory}"
     const val ActiveOrders = "active_orders"
     const val OrderHistory = "order_history"
+    const val JoinTeam = "join_team/{option}"
 
     fun otp(phone: String, userExists: Boolean) = "otp/${Uri.encode(phone)}/$userExists"
     fun orderTracking(orderId: String, returnToHistory: Boolean = false) =
@@ -39,5 +40,6 @@ object DobbyScreens {
         shopAvailable: Boolean = true,
     ) = "product/${Uri.encode(productId)}/${pickupLat?.toString() ?: "none"}/${pickupLng?.toString() ?: "none"}/${Uri.encode(shopId ?: "none")}/$shopAvailable"
     fun serviceDetail(serviceId: String) = "service/${Uri.encode(serviceId)}"
+    fun joinTeam(option: String) = "join_team/${Uri.encode(option)}"
     fun adDetail(adId: String) = "ad/${Uri.encode(adId)}"
 }

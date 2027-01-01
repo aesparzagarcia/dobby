@@ -46,7 +46,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -391,6 +390,7 @@ fun ShopDetailCategoryRow(
     }
 }
 
+/** Product tile for the two-column grids. Every text row keeps its height so the cards of a row match. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShopDetailProductCard(
@@ -443,6 +443,31 @@ fun ShopDetailProductCard(
                     backdropAspect = ShopDetailProductImageAspectRatio,
                     error = { ProductImagePlaceholder(contentDescription = product.name) },
                 )
+                if (showPromotion) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(PromoOrange)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "-$validDiscount%",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "$${String.format(Locale.US, "%.2f", listPrice)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            textDecoration = TextDecoration.LineThrough,
+                        )
+                    }
+                }
             }
 
             Column(
@@ -450,8 +475,8 @@ fun ShopDetailProductCard(
                     .fillMaxWidth()
                     .clickable(onClick = onClick)
                     .padding(
-                        horizontal = (14 * scale).dp,
-                        vertical = (12 * scale).dp,
+                        horizontal = (12 * scale).dp,
+                        vertical = (10 * scale).dp,
                     ),
             ) {
                 Text(
@@ -465,127 +490,78 @@ fun ShopDetailProductCard(
                     text = product.description?.takeIf { it.isNotBlank() }.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = (4 * scale).dp),
+                )
+                RatingDisplay(
+                    rate = product.rate,
+                    modifier = Modifier.padding(top = (6 * scale).dp),
+                    ratingCount = product.ratingCount,
                 )
 
                 HorizontalDivider(
                     color = CardBorder,
                     thickness = 1.dp,
-                    modifier = Modifier.padding(vertical = (10 * scale).dp),
+                    modifier = Modifier.padding(vertical = (8 * scale).dp),
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy((8 * scale).dp),
-                    ) {
-                        Text(
-                            text = buildString {
-                                if (showOptions) append("Desde ")
-                                append("$")
-                                append(String.format(Locale.US, "%.2f", discountedPrice))
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (showPromotion) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(PromoOrange)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = "-$validDiscount%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                )
-                                Text(
-                                    text = "$${String.format(Locale.US, "%.2f", listPrice)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    textDecoration = TextDecoration.LineThrough,
-                                )
-                            }
-                        }
-                    }
-                    RatingDisplay(
-                        rate = product.rate,
-                        ratingCount = product.ratingCount,
-                    )
-                }
+                Text(
+                    text = buildString {
+                        if (showOptions) append("Desde ")
+                        append("$")
+                        append(String.format(Locale.US, "%.2f", discountedPrice))
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(44.dp)
                     .background(footerBg)
-                    .padding(vertical = (10 * scale).dp),
+                    .then(
+                        if (isProductAvailable) {
+                            Modifier.clickable(onClick = footerAction)
+                        } else {
+                            Modifier
+                        },
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
+                val footerIcon = when {
+                    !isProductAvailable ->
+                        if (isCarWash) Icons.Default.DirectionsCar else Icons.Default.RoomService
+                    showOptions -> null
+                    else -> Icons.Default.Add
+                }
+                if (footerIcon != null) {
                     Icon(
-                        imageVector = if (isCarWash) Icons.Default.DirectionsCar else Icons.Default.RoomService,
+                        imageVector = footerIcon,
                         contentDescription = null,
                         tint = statusColor,
                         modifier = Modifier.size((16 * scale).dp),
                     )
                     Spacer(modifier = Modifier.size((6 * scale).dp))
-                    Text(
-                        text = if (isProductAvailable) "Disponible" else "No disponible",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor,
-                        fontWeight = FontWeight.Medium,
-                    )
                 }
-                VerticalDivider(
-                    modifier = Modifier.height((18 * scale).dp),
-                    color = statusColor.copy(alpha = 0.25f),
-                    thickness = 1.dp,
+                Text(
+                    text = when {
+                        !isProductAvailable -> "No disponible"
+                        showOptions -> "Ver opciones"
+                        else -> "Agregar"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = statusColor,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            if (isProductAvailable) {
-                                Modifier.clickable(onClick = footerAction)
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    if (!showOptions) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = null,
-                            tint = statusColor.copy(alpha = if (isProductAvailable) 1f else 0.45f),
-                            modifier = Modifier.size((16 * scale).dp),
-                        )
-                        Spacer(modifier = Modifier.size((6 * scale).dp))
-                    }
-                    Text(
-                        text = if (showOptions) "Ver opciones" else "Agregar",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor.copy(alpha = if (isProductAvailable) 1f else 0.45f),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
             }
         }
     }

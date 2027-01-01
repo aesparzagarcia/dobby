@@ -139,8 +139,12 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun syncSessionAtLaunch(): Boolean {
         if (!sessionManager.isLoggedIn.first()) return false
         return when (consumerTokenRefreshService.refreshStoredSession(sessionManager)) {
-            ConsumerLaunchRefreshOutcome.SessionDead -> false
-            ConsumerLaunchRefreshOutcome.Skipped,
+            ConsumerLaunchRefreshOutcome.SessionDead -> {
+                sessionEventBus.requestSessionExpiredNotice()
+                false
+            }
+            // Sin refresh: otra petición pudo cerrar la sesión mientras esta esperaba su turno.
+            ConsumerLaunchRefreshOutcome.Skipped -> sessionManager.isLoggedIn.first()
             ConsumerLaunchRefreshOutcome.Refreshed,
             ConsumerLaunchRefreshOutcome.Unchanged -> true
         }.also { ok ->

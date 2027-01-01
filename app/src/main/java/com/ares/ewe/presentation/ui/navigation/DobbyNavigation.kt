@@ -17,6 +17,7 @@ import androidx.navigation.NavType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.filter
@@ -46,6 +47,8 @@ import com.ares.ewe.presentation.ui.main.home.AddressScreen
 import com.ares.ewe.presentation.ui.main.home.CartScreen
 import com.ares.ewe.presentation.ui.main.home.MapLocationScreen
 import com.ares.ewe.presentation.ui.main.home.OrderTrackingScreen
+import com.ares.ewe.presentation.ui.main.profile.JoinTeamOption
+import com.ares.ewe.presentation.ui.main.profile.JoinTeamScreen
 import com.ares.ewe.presentation.ui.main.profile.OrderHistoryScreen
 import com.ares.ewe.presentation.ui.main.home.ProductScreen
 import com.ares.ewe.presentation.ui.main.home.ServiceDetailScreen
@@ -204,11 +207,26 @@ fun DobbyNavigation(
     if (sessionReplaced) {
         SessionReplacedDialog(onAcknowledge = sessionEventBus::acknowledgeSessionReplaced)
     }
+    val sessionExpiredNotice by sessionEventBus.sessionExpiredNotice.collectAsState()
+    val visibleEntry by navController.currentBackStackEntryAsState()
+    if (sessionExpiredNotice && !sessionReplaced &&
+        visibleEntry?.destination?.route == DobbyScreens.Home
+    ) {
+        SessionExpiredDialog(
+            onLogin = {
+                sessionEventBus.acknowledgeSessionExpired()
+                navController.navigate(DobbyScreens.Phone) { launchSingleTop = true }
+            },
+            onDismiss = sessionEventBus::acknowledgeSessionExpired,
+        )
+    }
     LaunchedEffect(sessionEventBus) {
         sessionEventBus.sessionExpired.collect {
             // Lo que la cuenta anterior dejó a medias no debe agregarse al carrito de la siguiente.
             pendingCartAddGate.clearPending()
             showAddressRequiredForCartDialog = false
+            // El splash abre Inicio por su cuenta; navegar aquí también lo abriría dos veces.
+            if (navController.currentDestination?.route == DobbyScreens.Splash) return@collect
             navController.navigate(DobbyScreens.Home) {
                 popUpTo(navController.graph.id) { inclusive = true }
                 launchSingleTop = true
@@ -411,6 +429,9 @@ fun DobbyNavigation(
                 onOrderHistoryClick = {
                     navController.navigate(DobbyScreens.OrderHistory)
                 },
+                onJoinTeamClick = { option ->
+                    navController.navigate(DobbyScreens.joinTeam(option.path)) { launchSingleTop = true }
+                },
                 onBestSellersClick = {
                     navController.navigate(DobbyScreens.BestSellers)
                 },
@@ -440,6 +461,16 @@ fun DobbyNavigation(
                 onOrderClick = { orderId ->
                     navController.navigate(DobbyScreens.orderTracking(orderId, returnToHistory = true))
                 },
+            )
+        }
+        composable(
+            route = DobbyScreens.JoinTeam,
+            arguments = listOf(navArgument("option") { type = NavType.StringType }),
+        ) { entry ->
+            JoinTeamScreen(
+                option = JoinTeamOption.fromPath(entry.arguments?.getString("option"))
+                    ?: JoinTeamOption.Restaurant,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(DobbyScreens.ActiveOrders) {

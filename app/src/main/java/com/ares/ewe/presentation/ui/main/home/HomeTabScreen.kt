@@ -2,7 +2,6 @@ package com.ares.ewe.presentation.ui.main.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,11 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -59,6 +62,8 @@ import com.ares.ewe.core.theme.DobbyPureScale
 import com.ares.ewe.domain.model.FeaturedPlace
 import com.ares.ewe.presentation.components.DeliveryAddressCallout
 import com.ares.ewe.presentation.components.MainTabContentBottomInset
+import com.ares.ewe.presentation.components.ClearFocusOnDrag
+import com.ares.ewe.presentation.components.TopEdgeFade
 import com.ares.ewe.presentation.components.collapsingHeader
 import com.ares.ewe.presentation.components.collapsingHeaderItem
 import com.ares.ewe.presentation.components.rememberCollapsingHeaderState
@@ -176,14 +181,10 @@ fun HomeTabScreen(
                 }
             }
             else -> {
-                val listState = rememberLazyListState()
-                val headerState = rememberCollapsingHeaderState(listState)
+                val scrollState = rememberScrollState()
+                val headerState = rememberCollapsingHeaderState(scrollState)
                 // «Ver todo» cambia la categoría con los filtros ocultos: se muestran para que se note.
                 LaunchedEffect(quickCategory) { headerState.expand() }
-                LaunchedEffect(uiState.activeOrders.map { it.id }) {
-                    headerState.expand()
-                    listState.scrollToItem(0)
-                }
 
                 Column(
                     modifier = Modifier
@@ -254,6 +255,17 @@ fun HomeTabScreen(
                                         .padding(top = 4.dp, bottom = 8.dp),
                                 )
                             }
+                            // Fuera de la parte que se oculta: el progreso del pedido sigue a la vista al bajar.
+                            if (uiState.activeOrders.isNotEmpty()) {
+                                ActiveOrdersHomeSection(
+                                    activeOrders = uiState.activeOrders,
+                                    onTrackOrderClick = onTrackOrderClick,
+                                    onMultipleOrdersClick = onActiveOrdersClick,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                         CartIconBadge(
                             itemCount = cartItemCount,
@@ -274,32 +286,17 @@ fun HomeTabScreen(
                         }
                         val servicesOnly = filteredPlaces.filter { it.isService }
 
-                        val isDragged by listState.interactionSource.collectIsDraggedAsState()
-                        LaunchedEffect(isDragged) {
-                            if (isDragged) focusManager.clearFocus()
-                        }
-                        LazyColumn(
-                            state = listState,
+                        ClearFocusOnDrag(scrollState.interactionSource)
+                        // `Column` y no `LazyColumn`: son pocas secciones y cada una trae varias tarjetas.
+                        // Crearlas de nuevo cada vez que entraban a la pantalla trababa el scroll.
+                        Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(HomeScreenBackground),
-                            contentPadding = PaddingValues(bottom = 0.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                                .background(HomeScreenBackground)
+                                .verticalScroll(scrollState),
                         ) {
-                            if (uiState.activeOrders.isNotEmpty()) {
-                                item(key = "active_orders") {
-                                    ActiveOrdersHomeSection(
-                                        activeOrders = uiState.activeOrders,
-                                        onTrackOrderClick = onTrackOrderClick,
-                                        onMultipleOrdersClick = onActiveOrdersClick,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    )
-                                }
-                            }
                             if (destacadosPreview.isNotEmpty()) {
-                                item(key = "featured") {
+                                key("featured") {
                                     HomeSectionHeader(
                                         title = "Destacados",
                                         onSeeAllClick = onFeaturedPlacesClick,
@@ -329,7 +326,7 @@ fun HomeTabScreen(
                                 }
                             }
                             if (bestSellersPreview.isNotEmpty()) {
-                                item(key = "best_sellers") {
+                                key("best_sellers") {
                                     HomeSectionHeader(
                                         title = "Más vendidos",
                                         onSeeAllClick = onBestSellersClick,
@@ -368,7 +365,7 @@ fun HomeTabScreen(
                                 }
                             }
                             if (query.isNotBlank() && filteredPlaces.isEmpty() && filteredProducts.isEmpty()) {
-                                item {
+                                key("no_results") {
                                     Spacer(modifier = Modifier.height(24.dp))
                                     Text(
                                         text = "Sin resultados para «$query»",
@@ -380,7 +377,7 @@ fun HomeTabScreen(
                                 }
                             }
                             if (uiState.ads.isEmpty()) {
-                                item(key = "promo_banner") {
+                                key("promo_banner") {
                                     HomePromoBanner(
                                         title = "Envío gratis en tu primer pedido",
                                         subtitle = "Pide ahora y recibe tu pedido sin costo de envío",
@@ -390,10 +387,11 @@ fun HomeTabScreen(
                                 }
                             }
                             if (uiState.ads.isNotEmpty()) {
-                                item(key = "ads") {
+                                key("ads") {
                                     AdsCarousel(
-                                        slides = buildWeightedAdCarouselSlides(uiState.ads),
+                                        slides = remember(uiState.ads) { buildWeightedAdCarouselSlides(uiState.ads) },
                                         isActive = isActive,
+                                        isPaused = { scrollState.isScrollInProgress },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(160.dp)
@@ -407,7 +405,7 @@ fun HomeTabScreen(
                                 }
                             }
                             if (restaurantsOnly.isNotEmpty()) {
-                                item(key = "restaurants") {
+                                key("restaurants") {
                                     HomeSectionHeader(
                                         title = "Restaurantes populares",
                                         onSeeAllClick = {
@@ -433,7 +431,7 @@ fun HomeTabScreen(
                                 }
                             }
                             if (servicesOnly.isNotEmpty()) {
-                                item(key = "services") {
+                                key("services") {
                                     HomeSectionHeader(
                                         title = "Servicios destacados",
                                         onSeeAllClick = {
@@ -457,12 +455,13 @@ fun HomeTabScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }
-                            item(key = "bottom_spacer") {
+                            key("bottom_spacer") {
                                 Spacer(
                                     modifier = Modifier.height(16.dp + MainTabContentBottomInset),
                                 )
                             }
                         }
+                        TopEdgeFade(scrollState = scrollState, color = HomeScreenBackground)
                     }
                 }
             }
@@ -477,19 +476,26 @@ private const val AdCardAspect = 2.6f
 private fun AdsCarousel(
     slides: List<AdCarouselSlide>,
     isActive: Boolean,
+    /** El carrusel no avanza mientras el cliente desliza Inicio. */
+    isPaused: () -> Boolean,
     modifier: Modifier = Modifier,
     onAdClick: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(slides.size, isActive) {
-        if (!isActive || slides.size <= 1) return@LaunchedEffect
+    var isOnScreen by remember { mutableStateOf(true) }
+    val currentIsPaused by rememberUpdatedState(isPaused)
+    LaunchedEffect(slides.size, isActive, isOnScreen) {
+        if (!isActive || !isOnScreen || slides.size <= 1) return@LaunchedEffect
         while (true) {
             delay(2000L)
+            if (currentIsPaused()) continue
             val next = (listState.firstVisibleItemIndex + 1) % slides.size
             listState.animateScrollToItem(next)
         }
     }
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(
+        modifier = modifier.onGloballyPositioned { isOnScreen = it.boundsInWindow().height > 0f },
+    ) {
         val itemWidth = maxWidth - 32.dp
         LazyRow(
             state = listState,

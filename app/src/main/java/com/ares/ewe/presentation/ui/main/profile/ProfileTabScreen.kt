@@ -83,6 +83,7 @@ fun ProfileTabScreen(
     onLogout: () -> Unit,
     onRequireLogin: () -> Unit = {},
     onOrdersClick: () -> Unit = {},
+    onJoinTeamClick: (JoinTeamOption) -> Unit = {},
     onGoHome: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileTabViewModel = hiltViewModel(),
@@ -209,6 +210,7 @@ fun ProfileTabScreen(
                     serverCheck = serverCheck,
                     onLogin = onRequireLogin,
                     onSupport = openSupport,
+                    onJoinTeamClick = onJoinTeamClick,
                     onServerConnection = if (BuildConfig.ENVIRONMENT == "dev") {
                         { serverDialog.open() }
                     } else {
@@ -366,6 +368,10 @@ fun ProfileTabScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                JoinTeamSection(onOptionClick = onJoinTeamClick)
+
+                Spacer(modifier = Modifier.height(20.dp))
+
                 ProfileMenuCard(modifier = Modifier.padding(top = 4.dp)) {
                     ProfileMenuRow(
                         title = "Notificaciones",
@@ -405,6 +411,7 @@ private fun GuestProfileBody(
     serverCheck: Int,
     onLogin: () -> Unit,
     onSupport: () -> Unit,
+    onJoinTeamClick: (JoinTeamOption) -> Unit,
     onServerConnection: (() -> Unit)?,
 ) {
     Column(
@@ -485,6 +492,8 @@ private fun GuestProfileBody(
             iconBackground = Color(0xFFF4F4F6),
             onClick = onSupport,
         )
+        Spacer(modifier = Modifier.height(22.dp))
+        JoinTeamSection(onOptionClick = onJoinTeamClick)
         Spacer(modifier = Modifier.height(22.dp))
         GuestServerStatus(refreshKey = serverCheck, onClick = onServerConnection)
     }
